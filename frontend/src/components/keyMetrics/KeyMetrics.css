@@ -45,3 +45,10 @@
 .metrics-card h2 {
     margin: 0 0 28px;
 }
+
+.metric-as-of {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    opacity: 0.65;
+}

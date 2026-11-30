@@ -16,7 +16,7 @@ def company_earnings_calendar(symbol):
     if not symbol:
         return jsonify({"error": "A stock symbol is required"}), 400
 
-    # Retrieve earnings dates from Yahoo Finance
+    # Reuse each symbol's earnings response for up to one hour.
     try:
         cached = company_earnings_calendar_cache.get(symbol)
         if cached and time.time() - cached['timestamp'] < 3600:
@@ -37,7 +37,7 @@ def company_earnings_calendar(symbol):
 
     earnings_date = earnings_date.sort_index()
     
-    # Find the next upcoming earnings
+    # The first future row is the next upcoming release after sorting.
     upcoming = None
 
     for date_value, row in earnings_date.iterrows():
@@ -51,7 +51,7 @@ def company_earnings_calendar(symbol):
             }
             break
     
-    # Existing historical earnings loop
+    # Keep past releases and convert pandas missing values to JSON null.
     history = []
 
     for date_value, row in earnings_date.iterrows():
@@ -65,6 +65,7 @@ def company_earnings_calendar(symbol):
             "surprise_percent": None if pd.isna(row['Surprise(%)']) else float(row['Surprise(%)'])
         })
 
+    # Send only the four most recent past releases to the earnings chart.
     result = {
         "upcoming": upcoming,
         "history": history[-4:]

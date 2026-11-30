@@ -393,10 +393,10 @@ function App() {
               <KeyMetrics stockAllocationPercentage={stockAllocationPercentage} distributionYieldLoading={distributionYieldLoading} distributionYield={distributionYield} setFinishedKeyMetricsDividend={setFinishedKeyMetricsDividend} setFinishedMutualFundExpenseRatioSymbol={setFinishedMutualFundExpenseRatioSymbol} setFinishedKeyMetricsSymbol={setFinishedKeyMetricsSymbol} totalAmountOfHoldings={totalAmountOfHoldings} currency={company?.currency} symbol={symbol} assetType={assetType} etfProfile={etfProfile} />
             </div>
             <div className='bottom-row'>
-              <PriceChart metadata={priceMetadata} isLoading={priceLoading} error={priceError} setCompanyDailyPrice={setCompanyDailyPrice} companyDailyPrice={companyDailyPrice} symbol={symbol} assetType={assetType} />
-              {assetType === ASSET_TYPES.MUTUAL_FUND || assetType === ASSET_TYPES.ETP ? <TopHoldings symbol={symbol} fundName={fundName} assetAllocation={assetAllocation} holdings={assetTypeHoldings} assetType={assetType} totalAmountOfHoldings={totalAmountOfHoldings} /> : <NewsCard symbol={symbol} setFinishedNewsSymbol={setFinishedNewsSymbol} />}
+              <PriceChart currency={company?.currency || "USD"} metadata={priceMetadata} isLoading={priceLoading} error={priceError} setCompanyDailyPrice={setCompanyDailyPrice} companyDailyPrice={companyDailyPrice} symbol={symbol} assetType={assetType} />
+              {assetType === ASSET_TYPES.MUTUAL_FUND || assetType === ASSET_TYPES.ETP ? <TopHoldings symbol={symbol} selectStock={selectStock} fundName={fundName} assetAllocation={assetAllocation} holdings={assetTypeHoldings} assetType={assetType} totalAmountOfHoldings={totalAmountOfHoldings} /> : <NewsCard symbol={symbol} setFinishedNewsSymbol={setFinishedNewsSymbol} />}
             </div>
-            {symbol && isStock && <EarningsCard symbol={symbol} />}
+            {symbol && isStock && <EarningsCard symbol={symbol} currency={company?.currency || "USD"} />}
             <AISummaryCard />
           </main>
         </div>

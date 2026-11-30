@@ -41,17 +41,136 @@ def key_metrics(symbol):
         return jsonify ({
             "error": "Metrics provider unavailable"
         }), 503
+    
+    key_metrics_symbol_data = (
+        key_metrics_symbol_response.json()
+        if key_metrics_symbol_response.status_code == 200
+        else {}
+    )
+
+    # Check the returned symbol before using its metrics.
+
+    returned_symbol = (
+        key_metrics_symbol_data.get("symbol") or ""
+    ).strip().upper()
+
+    ticker_mismatch = bool(returned_symbol) and returned_symbol != symbol
 
 
-    if key_metrics_symbol_response.status_code != 200:
+    if key_metrics_symbol_response.status_code == 403 or ticker_mismatch:
+        # Use Yahoo when Finnhub denies access to this symbol.
+        yahoo_symbol = {
+            "BRK.A": "BRK-A",
+            "BRK.B": "BRK-B"
+        }.get(symbol, symbol)
+
+        try:
+            stock = Ticker(yahoo_symbol)
+            modules = stock.get_modules([
+                "price",
+                "summaryDetail",
+                "defaultKeyStatistics"
+            ])
+
+            yahoo_data = modules.get(yahoo_symbol, {})
+
+            if not isinstance(yahoo_data, dict):
+                raise ValueError("Yahoo returned no metrics")
+            
+            # Missing or failed modules should produce missing fields.
+
+            def get_module(name):
+                value = yahoo_data.get(name, {})
+                return value if isinstance(value, dict) else {}
+            
+            price = get_module("price")
+            summary = get_module("summaryDetail")
+            stats = get_module("defaultKeyStatistics")
+
+            market_cap = price.get("marketCap")
+            dividend_yield = summary.get("dividendYield")
+            high = summary.get("fiftyTwoWeekHigh")
+            low = summary.get("fiftyTwoWeekLow")
+
+            # Match the field names and units expected by the frontend.
+
+            metrics = {
+                "marketCapitalization": (
+                    market_cap / 1_000_000
+                    if market_cap is not None else None
+                ),
+                "currentDividendYieldTTM": (
+                    dividend_yield * 100
+                    if dividend_yield is not None else None
+                ),
+                "peTTM": summary.get("trailingPE"),
+                "forwardPE": stats.get("forwardPE"),
+                "epsTTM": stats.get("trailingEps"),
+                "beta": summary.get("beta"),
+                "psTTM": summary.get("priceToSalesTrailing12Months"),
+                "pb": stats.get("priceToBook"),
+                "52WeekHigh": high if high is not None and high > 0 else None,
+                "52WeekLow": low if low is not None and low > 0 else None
+            }
+
+            if symbol == "TSM":
+                # Avoid using the inconsistent ratios from the quote modules.
+
+                metrics['psTTM'] = None
+                metrics['pb'] = None
+
+                try:
+                    valuations = stock.valuation_measures
+
+                    for field, column, date_field in [
+                        ("psTTM", "PsRatio", "ps_as_of"),
+                        ("pb", "PbRatio", "pb_as_of")
+                    ]:
+                        if (
+                            hasattr(valuations, "columns")
+                            and column in valuations.columns
+                            and "asOfDate" in valuations.columns
+                        ):
+                            # Each ratio may have a different latest available date.
+
+                            available = valuations.dropna(
+                                subset=['asOfDate', column]
+                            ).sort_values("asOfDate")
+
+                            if not available.empty:
+                                latest = available.iloc[-1]
+                                metrics[field] = float(latest[column])
+                                metrics[date_field] = str(latest['asOfDate'])[:10]
+
+                except Exception as error:
+                    # Keep the other metrics available if valuation history fails.
+
+                    print(
+                        f"Valuation history failed for {symbol}: "
+                        f"{type(error).__name__}"
+                    )
+
+            if all(value is None for value in metrics.values()):
+                raise ValueError("Yahoo returned no usable metrics")
+            
+        except Exception as error:
+            print(f"Yahoo metrics failed for {symbol}: "
+                  f"{type(error).__name__}"
+                  )
+            
+            return jsonify({
+                "error": f"Metrics unavailable for {symbol}"
+            }), 502
+        
+    elif key_metrics_symbol_response.status_code != 200:
         return jsonify({
             "error": "Finnhub request failed",
             "status": key_metrics_symbol_response.status_code,
             "details": key_metrics_symbol_response.text
         }), key_metrics_symbol_response.status_code
-
-    key_metrics_symbol_data = key_metrics_symbol_response.json()
-    metrics = key_metrics_symbol_data.get("metric", {})
+    
+    else:
+        metrics = key_metrics_symbol_data.get("metric", {})
 
     if not metrics:
         return jsonify ({
@@ -104,11 +223,19 @@ def fund_holdings(symbol):
 
          stock_position = yahoo_data.get("stockPosition")
 
+         symbol_corrections = {
+         "005930.KQ": "005930.KS",
+         "000660.KQ": "000660.KS"
+         }
+
          formatted_holdings = []
 
          for holding in yahoo_holdings:
               formatted_holdings.append({
-                   "issuer_ticker": holding.get("symbol"),
+                   "issuer_ticker": symbol_corrections.get(
+                       holding.get("symbol"),
+                       holding.get("symbol")
+                   ),
                    "issuer_name": holding.get("holdingName"),
                    "weight_pct": holding.get("holdingPercent", 0) * 100
               })

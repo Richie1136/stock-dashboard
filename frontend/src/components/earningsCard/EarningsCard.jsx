@@ -5,7 +5,8 @@ import Loading from '../loading/Loading'
 import './EarningsCard.css'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
-const EarningsCard = ({ symbol }) => {
+// Currency controls the display symbol; it does not convert EPS amounts.
+const EarningsCard = ({ symbol, currency }) => {
     const [companyEarnings, setCompanyEarnings] = useState({})
     const [companyEarningsCardLoading, setCompanyEarningsCardLoading] = useState(false)
     const [companyEarningsError, setCompanyEarningsError] = useState("")
@@ -13,6 +14,7 @@ const EarningsCard = ({ symbol }) => {
 
     useEffect(() => {
         const controller = new AbortController()
+        // Clear the previous company's hovered period when the symbol changes.
         setSelectedEarnings(null)
         const getEarningsCalendarData = async () => {
             try {
@@ -41,6 +43,7 @@ const EarningsCard = ({ symbol }) => {
             }
         }
         getEarningsCalendarData()
+        // Cancel the previous request when switching symbols or leaving the card.
         return () => {
             controller.abort()
         }
@@ -49,6 +52,7 @@ const EarningsCard = ({ symbol }) => {
     const companyEarningsData = companyEarnings.upcoming ?? {}
     const earningsHistory = companyEarnings.history ?? []
 
+    // Use the hovered bar's index to populate the earnings details below the chart.
     const handleEarnings = (state) => {
         if (state?.isTooltipActive && state.activeIndex != null) {
             setSelectedEarnings(earningsHistory[state.activeIndex])
@@ -90,7 +94,7 @@ const EarningsCard = ({ symbol }) => {
                     Estimated Quarterly Earnings Per Share:
                 </span>
                 <span className='metric-value'>
-                    {companyEarningsData?.estimated_eps != null ? formatLargePriceValue(companyEarningsData.estimated_eps) : "N/A"}
+                    {companyEarningsData?.estimated_eps != null ? formatLargePriceValue(companyEarningsData.estimated_eps, currency) : "N/A"}
                 </span>
             </div>
             {earningsHistory.length > 0 ? (
@@ -100,8 +104,9 @@ const EarningsCard = ({ symbol }) => {
                         <BarChart data={earningsHistory} onMouseMove={handleEarnings}>
                             <CartesianGrid strokeDasharray="3 3" />
                             <XAxis dataKey="date" tickFormatter={formatDate} padding={{ left: 80, right: 80 }} />
-                            <YAxis tickFormatter={formatLargePriceValue} />
+                            <YAxis tickFormatter={(value) => formatLargePriceValue(value, currency)} />
 
+                            {/* Show details below the chart instead of in a floating tooltip. */}
                             <Tooltip content={() => null} cursor={{ fill: "#374151" }} />
                             <Legend />
 
@@ -114,9 +119,9 @@ const EarningsCard = ({ symbol }) => {
                             <span className='metric-label'>Date:</span>
                             <span className='metric-value'>{date ? formatDate(date) : "N/A"}</span>
                             <span className='metric-label'>Estimated EPS:</span>
-                            <span className='metric-value'>{estimated_eps != null ? formatLargePriceValue(estimated_eps) : "N/A"}</span>
+                            <span className='metric-value'>{estimated_eps != null ? formatLargePriceValue(estimated_eps, currency) : "N/A"}</span>
                             <span className='metric-label'>Actual EPS: </span>
-                            <span className='metric-value'>{actual_eps != null ? formatLargePriceValue(actual_eps) : "N/A"}</span>
+                            <span className='metric-value'>{actual_eps != null ? formatLargePriceValue(actual_eps, currency) : "N/A"}</span>
                             <span className='metric-label'>Earnings Per Share vs. Expectations:</span>
                             <span className={`metric-value ${surprise_percent > 0 ? "positive" : surprise_percent < 0 ? "negative" : "neutral"}`}>{surprise_percent != null ? surprise_percent.toFixed(2) + "%" : "N/A"}</span>
                         </div>

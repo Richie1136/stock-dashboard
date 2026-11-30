@@ -31,15 +31,69 @@ def company(symbol):
         return jsonify(company_profile_cache[symbol])
     profile_response = requests.get(profile_url, headers=headers, timeout=10)
 
-    if profile_response.status_code != 200:
+    profile_data = (
+        profile_response.json()
+        if profile_response.status_code == 200
+        else {}
+    )
+
+    # Check that finnhub returned the listing we requested
+
+    returned_symbol = (profile_data.get("ticker") or "").strip().upper()
+    ticker_mismatch = bool(returned_symbol) and returned_symbol != symbol
+
+    if profile_response.status_code == 403 or ticker_mismatch:
+        # Use Yahoo when finnhub denies access or returns another listing.
+
+        yahoo_symbol = {
+            "BRK.A": "BRK-A",
+            "BRK.B": "BRK-B"
+        }.get(symbol, symbol)
+
+        try:
+            stock = Ticker(yahoo_symbol)
+            modules = stock.get_modules(["price", "assetProfile"])
+            yahoo_data = modules.get(yahoo_symbol, {})
+
+            if not isinstance(yahoo_data, dict):
+                raise ValueError("Yahoo returned no company profile")
+            
+            price = yahoo_data.get("price", {})
+            asset_profile = yahoo_data.get("assetProfile", {})
+
+            if not isinstance(price, dict) or not price.get("longName"):
+                raise ValueError("Yahoo returned no company name")
+            
+            if not isinstance(asset_profile, dict):
+                asset_profile = {}
+
+            # Match the field names already used by the company card.
+
+            profile_data = {
+                "name": price.get("longName"),
+                "ticker": symbol,
+                "exchange": price.get("exchangeName"),
+                "currency": price.get("currency"),
+                "finnhubIndustry": asset_profile.get("industry"),
+                "weburl": asset_profile.get("website"),
+                "ipo": None,
+                "logo": None
+            }
+
+        except Exception as error:
+            print(f"Yahoo company profile failed for {symbol}: "
+                  f"{type(error).__name__}"
+                  )
+            return jsonify({
+                "error": f"Company profile unavailable for {symbol}"
+            }), 502
+    elif profile_response.status_code != 200:
         return jsonify({
             "error": "Finnhub request failed",
             "status": profile_response.status_code,
             "details": profile_response.text
         }), profile_response.status_code
-
-    profile_data = profile_response.json()
-
+    
     if not profile_data:
         return jsonify({
             "error": f"No company profile found for {symbol}"

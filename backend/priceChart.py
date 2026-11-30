@@ -58,7 +58,7 @@ def is_cache_stale(updated_at, price_history):
     )
 
 def fetch_yahoo_history(symbol, latest_date):
-    history = Ticker(symbol, timeout=10, retry=0).history(period="10y", interval="1d")
+    history = Ticker(symbol, timeout=10, retry=0).history(period="max", interval="1d")
     if not hasattr(history, "columns") or history.empty:
         raise ValueError("Yahoo Finance did not return daily price history")
 

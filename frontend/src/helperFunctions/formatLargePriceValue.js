@@ -1,11 +1,16 @@
-export const formatLargePriceValue = (value) => {
-    if (value == null || value === undefined) return "N/A"
+export const formatLargePriceValue = (value, currency = "USD") => {
+    if (!Number.isFinite(value)) return "N/A"
+
+    const currencySymbol = new Intl.NumberFormat("en-US", {
+        style: 'currency',
+        currency,
+        currencyDisplay: "narrowSymbol"
+    }).formatToParts(0).find((part) => part.type === "currency").value
 
     if (value > 99_000) {
-        const largeValue = value / 1_000
-        return `$${largeValue.toFixed(2)}K`
+        return `${currencySymbol}${(value / 1_000).toFixed(2)}K`
     }
-    return `$${value.toLocaleString("en-US", {
+    return `${currencySymbol}${value.toLocaleString("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     })}`

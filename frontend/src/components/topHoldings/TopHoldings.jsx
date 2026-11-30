@@ -1,7 +1,7 @@
 import { ASSET_TYPES } from '../../constants/assetTypes'
 import './TopHoldings.css'
 
-const TopHoldings = ({ holdings, assetType, totalAmountOfHoldings, assetAllocation, symbol, fundName }) => {
+const TopHoldings = ({ holdings, assetType, selectStock, totalAmountOfHoldings, assetAllocation, symbol, fundName }) => {
 
     const holdingData = assetType === ASSET_TYPES.MUTUAL_FUND ? holdings?.data : holdings?.holdings ?? holdings?.data
     const topTenHoldings = holdingData?.slice(0, 10) ?? []
@@ -17,7 +17,7 @@ const TopHoldings = ({ holdings, assetType, totalAmountOfHoldings, assetAllocati
 
     return (
         <div className='card top-holdings-card'>
-            <h2>{hasTopHoldings ? `Top Holdings ${totalAmountOfHoldings !== null ? `(${totalAmountOfHoldings?.toLocaleString("en-US")})` : ""}` : "Asset Allocation"}</h2>
+            <h2>{hasTopHoldings ? `Top Holdings ${totalAmountOfHoldings != null ? `(${totalAmountOfHoldings?.toLocaleString("en-US")})` : ""}` : "Asset Allocation"}</h2>
             <span className='total-portfolio-percentage'>{hasTopHoldings ? `${topTenPercentage.toFixed(2)}% of Total Portfolio` : `${symbol} · ${fundName}`}</span>
 
             <div className='top-holdings-list'>
@@ -30,7 +30,15 @@ const TopHoldings = ({ holdings, assetType, totalAmountOfHoldings, assetAllocati
                     return (
                         <div className='top-holding-row' key={`${ticker}-${index}`}>
                             <span className='holding-rank'>{rank}.</span>
-                            <div className='holding-info'>
+                            <div className='holding-info' key={ticker} onClick={() => {
+                                if (!ticker || ticker.toLowerCase() === "n/a") return
+
+                                selectStock({
+                                    symbol: ticker,
+                                    description: name,
+                                    type: ASSET_TYPES.COMMON_STOCK
+                                })
+                            }}>
                                 <span className='holding-ticker'>
                                     {ticker}
                                 </span>

@@ -2,7 +2,8 @@ from flask import jsonify, Blueprint
 from dotenv import load_dotenv
 import os
 import requests
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from yahooquery import search as yahoo_search
 
 load_dotenv()
 
@@ -36,15 +37,64 @@ def company_news(symbol):
         return jsonify({
             "error": "Finnhub news request timed out"
         }), 504
+    
+    if company_news_response.status_code == 403 and symbol == "005930.KS":
+        try:
+            # Yahoo returns articles for the company name but not this symbol
+            yahoo_data = yahoo_search(
+                 "Samsung Electronics",
+                 quotes_count=0,
+                 news_count=10,
+            )
 
-    if company_news_response.status_code != 200:
+            company_news_data = []
+
+            for article in yahoo_data.get("news", []):
+                # Keep only articles Yahoo associates with Samsung.
+                if symbol not in article.get("relatedTickers", []):
+                    continue
+
+                published_at = article.get("providerPublishTime")
+                if not published_at:
+                    continue
+
+                published_date = datetime.fromtimestamp(published_at, timezone.utc).date()
+
+                # Keep the same date window as the Finnhub request.
+                if not thirtyDaysBefore <= published_date <= today:
+                    continue
+
+                # Skip articles without a headline or link.
+                if not article.get("title") or not article.get("link"):
+                    continue
+
+                # Match the fields used by the existing news card.
+                company_news_data.append({
+                    "id": article.get("uuid") or article['link'],
+                    "headline": article['title'],
+                    "url": article['link'],
+                    "source": article.get("publisher", "Yahoo Finance"),
+                    "datetime": published_at,
+                    "summary": ''
+                })
+
+            company_news_data.sort(
+                key=lambda article: article['datetime'],
+                reverse=True
+            )
+        except Exception as error:
+            print(f"Yahoo news failed for {symbol}: {type(error).__name__}")
+            return jsonify({
+                "error": f"News unavailable for {symbol}"
+            }), 502
+    elif company_news_response.status_code != 200:
         return jsonify({
             "error": "Finnhub request failed",
             "status": company_news_response.status_code,
             "details": company_news_response.text
         }), company_news_response.status_code
-
-    company_news_data = company_news_response.json()
+    else:
+        company_news_data = company_news_response.json()
     if not company_news_data:
         return jsonify([])
     company_news_cache[symbol] = company_news_data

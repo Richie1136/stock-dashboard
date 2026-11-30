@@ -138,7 +138,7 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, s
     const { assets, fees, risk_ratio, morningstar_overall_rating, morningstar_risk_rating, dividend_yield_pct } = mutualFundKeyMetricsData?.summary ?? {}
 
 
-    const { ['52WeekHigh']: week52High, ['52WeekLow']: week52Low, marketCapitalization, peTTM, forwardPE, epsTTM, currentDividendYieldTTM, beta, psTTM, pb } = metrics ?? {}
+    const { ['52WeekHigh']: week52High, ['52WeekLow']: week52Low, marketCapitalization, peTTM, forwardPE, epsTTM, currentDividendYieldTTM, beta, psTTM, pb, ps_as_of, pb_as_of } = metrics ?? {}
 
     const { net_assets, net_expense_ratio, portfolio_turnover, trailing_pe } = fundMetrics ?? {}
 
@@ -147,18 +147,18 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, s
 
     // Stocks data.
     const keyMetricsStockData = [
-        { label: "Market Cap: ", value: formatMarketCap(marketCapitalization, currency), prefix: getSymbol("$", marketCapitalization) },
+        { label: "Market Cap: ", value: formatMarketCap(marketCapitalization, currency) },
         { label: "Dividend Yield: ", value: `${formatMetrics(currentDividendYieldTTM)}`, suffix: getSymbol("%", currentDividendYieldTTM) },
-        { label: "Price-to-Earnings Ratio: ", value: formatMetrics(peTTM) },
+        { label: "Price-to-Earnings Ratio (TTM): ", value: formatMetrics(peTTM) },
         { label: "Forward Price-to-Earnings Ratio: ", value: formatMetrics(forwardPE) },
-        { label: "Price-to-Sales Ratio", value: psTTM != null ? psTTM?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A" },
-        { label: "Price-to-Book Ratio", value: pb != null ? pb?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A" },
+        { label: "Price-to-Sales Ratio", value: psTTM != null ? psTTM?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A", as_of: ps_as_of },
+        { label: "Price-to-Book Ratio", value: pb != null ? pb?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A", as_of: pb_as_of },
         { label: "Earnings Per Share (TTM): ", value: epsTTM != null ? epsTTM?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A", prefix: getSymbol("$", epsTTM) },
         { label: "Beta: ", value: formatMetrics(beta) },
         {
-            label: "52 Week High: ", value: formatLargePriceValue(week52High)
+            label: "52 Week High: ", value: formatLargePriceValue(week52High, currency)
         },
-        { label: "52 Week Low: ", value: formatLargePriceValue(week52Low) },
+        { label: "52 Week Low: ", value: formatLargePriceValue(week52Low, currency) },
     ]
 
     // Mutual Fund Data
@@ -219,7 +219,7 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, s
             {!symbol && isStock && <h4>{"Search for a stock or ETF to view key metrics."}</h4>}
             {symbol && (
                 <div className='metrics-grid'>
-                    {metricsToDisplay?.map(({ label, value, prefix = "", suffix = "" }) => {
+                    {metricsToDisplay?.map(({ label, value, prefix = "", suffix = "", as_of }) => {
                         return (
                             <div className='metric-item' key={label}>
                                 <span className='metric-label'>
@@ -228,6 +228,15 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, s
                                 <span className='metric-value'>
                                     {prefix}{value}{suffix}
                                 </span>
+                                {as_of && (
+                                    <span className='metric-as-of'>
+                                        As of {new Date(`${as_of}T00:00:00`).toLocaleDateString("en-US", {
+                                            month: 'short',
+                                            day: "numeric",
+                                            year: 'numeric'
+                                        })}
+                                    </span>
+                                )}
                             </div>
                         )
                     })}
