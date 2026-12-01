@@ -228,16 +228,46 @@ def fund_holdings(symbol):
          "000660.KQ": "000660.KS"
          }
 
+         # Look up the holdings' types together, using corrected symbols.
+
+         holdings_symbols = list({
+             symbol_corrections.get(
+                 holding.get("symbol"), holding.get("symbol")
+             )
+
+             for holding in yahoo_holdings
+             if holding.get("symbol")
+             and holding['symbol'].lower() != "n/a"
+         })
+
+         holding_quote_types = {}
+
+         if holdings_symbols:
+             holding_quote_types = Ticker(holdings_symbols).quote_type
+
+
+
+         asset_types = {
+          "EQUITY": "Common Stock",
+          "ETF": "ETP",
+          "MUTUALFUND": "Mutual Fund"
+        }
+
          formatted_holdings = []
 
          for holding in yahoo_holdings:
+              
+              holdings_symbol = symbol_corrections.get(
+                  holding.get("symbol"), holding.get("symbol")
+              )
+
+              quote = holding_quote_types.get(holdings_symbol, {})
+              quote = quote if isinstance(quote, dict) else {}
               formatted_holdings.append({
-                   "issuer_ticker": symbol_corrections.get(
-                       holding.get("symbol"),
-                       holding.get("symbol")
-                   ),
+                   "issuer_ticker": holdings_symbol,
                    "issuer_name": holding.get("holdingName"),
-                   "weight_pct": holding.get("holdingPercent", 0) * 100
+                   "weight_pct": holding.get("holdingPercent", 0) * 100,
+                   "type": asset_types.get(quote.get("quoteType"))
               })
 
          fund_holdings_data = {

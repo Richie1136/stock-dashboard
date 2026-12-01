@@ -36,7 +36,7 @@ const TopHoldings = ({ holdings, assetType, selectStock, totalAmountOfHoldings, 
                                 selectStock({
                                     symbol: ticker,
                                     description: name,
-                                    type: ASSET_TYPES.COMMON_STOCK
+                                    type: item.type
                                 })
                             }}>
                                 <span className='holding-ticker'>

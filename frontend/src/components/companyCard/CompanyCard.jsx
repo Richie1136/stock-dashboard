@@ -72,7 +72,7 @@ const CompanyCard = ({ symbol, isLoading, error, company, isItemInWatchlist, ass
                         <h2>{displayFundName}</h2>
                         <div className='ticker-row'>
                             <p><strong>{symbol}</strong></p>
-                            <span className='asset-badge'>{assetType === ASSET_TYPES.ETP ? "ETF" : "Mutual Fund"}</span>
+                            <span className='asset-badge'>{assetType === ASSET_TYPES.ETP ? "Exchange-Traded Fund (ETF)" : "Mutual Fund"}</span>
                         </div>
                         {assetType === ASSET_TYPES.ETP && (
                             <div className='company-details'>
