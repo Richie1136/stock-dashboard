@@ -184,6 +184,28 @@ fund_holdings_bp = Blueprint("fund_holdings", __name__)
 
 fund_holdings_cache = {}
 
+@fund_holdings_bp.route("/api/fund/holdings-count/<symbol>", methods=["GET"])
+def fund_holdings_count(symbol):
+    symbol = symbol.strip().upper()
+
+    try:
+        # Keep the slower SEC lookup separate from Yahoo's holdings list.
+        data = get_fund_holdings_by_symbol(symbol)
+
+        return jsonify({
+            "total_holdings": data.get("total_holdings"),
+            "reporting_date": data.get("reporting_date")
+        })
+    
+    except (requests.RequestException, ValueError) as error:
+        print(
+            f"SEC holdings count failed for {symbol}: "
+            f"{type(error).__name__}"
+        )
+        return jsonify({
+            "error": "Unable to retrieve total holdings count"
+        }), 502
+
 @fund_holdings_bp.route("/api/fund/holdings/<symbol>", methods=['GET'])
 def fund_holdings(symbol):
     symbol = symbol.strip().upper()

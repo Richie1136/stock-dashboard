@@ -21,6 +21,10 @@ def company_news(symbol):
 
     if not symbol:
         return jsonify({"error": "A stock symbol is required"}), 400
+    
+    if symbol in company_news_cache:
+        print("COMPANY NEWS CACHE", symbol)
+        return jsonify(company_news_cache[symbol])
 
     headers = {
         "X-Finnhub-Token": API_KEY
@@ -28,21 +32,32 @@ def company_news(symbol):
 
     # Cache news by symbol for this process; the date window is applied on cache misses.
     try:
-        if symbol in company_news_cache:
-            print("COMPANY NEWS CACHE HIT:", symbol)
-            return jsonify(company_news_cache[symbol])
-        company_news_url = (f"https://finnhub.io/api/v1/company-news?symbol={symbol}&from={thirtyDaysBefore}&to={today}")
+
+        company_news_url = (f"https://finnhub.io/api/v1/company-news?symbol={symbol}&from={thirtyDaysBefore.isoformat()}&to={today.isoformat()}")
         company_news_response = requests.get(company_news_url, headers=headers, timeout=20)
     except requests.exceptions.Timeout:
         return jsonify({
             "error": "Finnhub news request timed out"
         }), 504
     
-    if company_news_response.status_code == 403 and symbol == "005930.KS":
+    except requests.exceptions.ConnectionError:
+        return jsonify({
+            "error": "Finnhub news provider unavailable"
+        }), 503
+    
+    # These aliases apply only to news, not prices or financial metrics.
+    news_fallbacks = {
+    "005930.KS": ("Samsung Electronics", {"005930.KS"}),
+    "2330.TW": ("Taiwan Semiconductor", {"2330.TW", "TSM"}),
+    }
+
+    
+    if company_news_response.status_code == 403 and symbol in news_fallbacks:
         try:
+            search_name, related_symbols = news_fallbacks[symbol]
             # Yahoo returns articles for the company name but not this symbol
             yahoo_data = yahoo_search(
-                 "Samsung Electronics",
+                 search_name,
                  quotes_count=0,
                  news_count=10,
             )
@@ -50,8 +65,8 @@ def company_news(symbol):
             company_news_data = []
 
             for article in yahoo_data.get("news", []):
-                # Keep only articles Yahoo associates with Samsung.
-                if symbol not in article.get("relatedTickers", []):
+                # A shared ticker keeps the article; an empty intersection skips it.
+                if not related_symbols.intersection(article.get("relatedTickers") or []):
                     continue
 
                 published_at = article.get("providerPublishTime")
@@ -73,7 +88,7 @@ def company_news(symbol):
                     "id": article.get("uuid") or article['link'],
                     "headline": article['title'],
                     "url": article['link'],
-                    "source": article.get("publisher", "Yahoo Finance"),
+                    "source": article.get("publisher") or "Yahoo Finance",
                     "datetime": published_at,
                     "summary": ''
                 })

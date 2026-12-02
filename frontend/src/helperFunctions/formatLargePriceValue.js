@@ -1,10 +1,11 @@
 export const formatLargePriceValue = (value, currency = "USD") => {
     if (!Number.isFinite(value)) return "N/A"
 
+    // Use distinct symbols such as NT$ for TWD; this does not convert the amount.
     const currencySymbol = new Intl.NumberFormat("en-US", {
         style: 'currency',
         currency,
-        currencyDisplay: "narrowSymbol"
+        currencyDisplay: "symbol"
     }).formatToParts(0).find((part) => part.type === "currency").value
 
     if (value > 99_000) {

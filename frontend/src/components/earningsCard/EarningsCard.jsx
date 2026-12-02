@@ -104,7 +104,7 @@ const EarningsCard = ({ symbol, currency }) => {
                         <BarChart data={earningsHistory} onMouseMove={handleEarnings}>
                             <CartesianGrid strokeDasharray="3 3" />
                             <XAxis dataKey="date" tickFormatter={formatDate} padding={{ left: 80, right: 80 }} />
-                            <YAxis tickFormatter={(value) => formatLargePriceValue(value, currency)} />
+                            <YAxis tickFormatter={(value) => formatLargePriceValue(value, currency)} width={95} />
 
                             {/* Show details below the chart instead of in a floating tooltip. */}
                             <Tooltip content={() => null} cursor={{ fill: "#374151" }} />

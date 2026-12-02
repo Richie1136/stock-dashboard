@@ -178,6 +178,8 @@ def fund_etf_profile(symbol):
         price_data = fund.price.get(symbol, {})
         profile_data["trailing_pe"] = summary.get("trailingPE") if isinstance(summary, dict) else None
         profile_data["exchange"] = price_data.get("exchangeName")
+        # Return the fund currency so charts do not reuse a previous stock profile.
+        profile_data['currency'] = price_data.get("currency")
 
     except Exception as e:
         print(f"Unable to retrieve exchange for {symbol}: {e}")
@@ -201,11 +203,15 @@ def fund_mutual_fund_profile_(symbol):
 
     inception_date = yahoo_quote_type.get("firstTradeDateEpochUtc")
 
+    price_data = fund.price.get(symbol, {})
+
+
     if inception_date:
         inception_date = str(inception_date).split(" ")[0]
     
     profile_data = {
-        "firstpricedate": inception_date
+        "firstpricedate": inception_date,
+        "currency": price_data.get("currency")
     }
     mutual_fund_profile_cache[symbol] = profile_data
     return jsonify(profile_data)

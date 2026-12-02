@@ -8,10 +8,11 @@ export const formatMarketCap = (cap, currency) => {
     const divisor = cap >= 1_000_000 ? 1_000_000 : cap >= 1_000 ? 1_000 : 1
     const suffix = cap >= 1_000_000 ? "T" : cap >= 1_000 ? "B" : "M"
 
+    // Keep the original currency and show two decimal places after scaling.
     const formatted = new Intl.NumberFormat("en-US", {
         style: 'currency',
         currency,
-        currencyDisplay: 'narrowSymbol',
+        currencyDisplay: 'symbol',
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     }).format(cap / divisor)

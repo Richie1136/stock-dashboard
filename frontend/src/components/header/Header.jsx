@@ -59,10 +59,9 @@ const Header = ({ selectStock, symbol }) => {
             }
             const data = await response.json()
 
-            // Filter supported asset types and exclude dotted tickers except Berkshire share classes.
+            // Filter by supported asset type; dots are valid in international tickers.
             const supportedAssets = data?.result?.filter((stock) => {
-                return isSupportedAssetType(stock.type) &&
-                    (!stock.displaySymbol.includes(".") || stock.displaySymbol === "BRK.A" || stock.displaySymbol === "BRK.B")
+                return isSupportedAssetType(stock.type)
             }) || []
             return supportedAssets
         } catch (error) {

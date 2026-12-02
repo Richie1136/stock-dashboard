@@ -161,7 +161,7 @@ const PriceChart = ({ symbol, companyDailyPrice, isLoading, error, metadata, cur
                     <CartesianGrid stroke='#374151' strokeDasharray="3 3" vertical={false} opacity={0.25} />
                     <XAxis minTickGap={20} dataKey="date" padding={{ left: 15, right: 20 }} tickMargin={18} tickFormatter={formatDate} />
                     {/* Fit the axis to the selected range so short-term price movement remains visible. */}
-                    <YAxis width={75} padding={{ top: 10, bottom: 15 }} domain={["dataMin", "dataMax"]} tickFormatter={(value) => formatLargePriceValue(value, currency)} />
+                    <YAxis width={95} padding={{ top: 10, bottom: 15 }} domain={["dataMin", "dataMax"]} tickFormatter={(value) => formatLargePriceValue(value, currency)} />
                     <Tooltip content={<CustomTooltip />} currency={currency} formatDate={formatDate} />
                     <Area fill="url(#priceGradient)" isAnimationActive={false} dot={false} activeDot={{ r: 6, fill: '#ffffff', stroke: '#60a5fa', strokeWidth: 3 }} strokeWidth={2.5} type="monotone" dataKey="close" stroke='#60a5fa' />
                 </AreaChart>

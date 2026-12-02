@@ -2,12 +2,12 @@ import { useState, useEffect } from 'react'
 import './KeyMetrics.css'
 import Loading from '../loading/Loading'
 
-import { formatLargePriceValue, formatMetrics, formatMarketCap, formatNetAssets, convertDecimalToPercentage, getSymbol } from '../../helperFunctions'
+import { formatLargePriceValue, formatMetrics, formatMarketCap, formatNetAssets, convertDecimalToPercentage, getSymbol, formatIPOLayout } from '../../helperFunctions'
 import { apiBaseUrl } from '../../utils/apiConfig'
 import { ASSET_TYPES, isStockAssetType } from '../../constants/assetTypes'
 import { StarRating } from '../../helperFunctions/StarRating'
 
-const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, stockAllocationPercentage, distributionYield, currency, totalAmountOfHoldings, setFinishedMutualFundExpenseRatioSymbol, setFinishedKeyMetricsSymbol, setFinishedKeyMetricsDividend }) => {
+const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, reportingDate, stockAllocationPercentage, distributionYield, currency, totalAmountOfHoldings, setFinishedMutualFundExpenseRatioSymbol, setFinishedKeyMetricsSymbol, setFinishedKeyMetricsDividend }) => {
 
     const [companyKeyMetrics, setCompanyKeyMetrics] = useState(null)
     const [companyMetricsLoading, setCompanyMetricsLoading] = useState(false)
@@ -153,7 +153,7 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, s
         { label: "Forward Price-to-Earnings Ratio: ", value: formatMetrics(forwardPE) },
         { label: "Price-to-Sales Ratio", value: psTTM != null ? psTTM?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A", as_of: ps_as_of },
         { label: "Price-to-Book Ratio", value: pb != null ? pb?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A", as_of: pb_as_of },
-        { label: "Earnings Per Share (TTM): ", value: epsTTM != null ? epsTTM?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A", prefix: getSymbol("$", epsTTM) },
+        { label: "Earnings Per Share (TTM): ", value: formatLargePriceValue(epsTTM, currency) },
         { label: "Beta: ", value: formatMetrics(beta) },
         {
             label: "52 Week High: ", value: formatLargePriceValue(week52High, currency)

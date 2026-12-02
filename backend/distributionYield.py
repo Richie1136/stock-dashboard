@@ -36,6 +36,12 @@ def get_total_distributions(symbol):
         )
     )
 
+    # Yahoo can return an empty Series when there are no dividend entries.
+
+    if (getattr(dividends, "name", None) == "dividends" and dividends.empty):
+        return 0.0
+
+    # Other unusable responses remain unavailable rather than becoming zero yield.
     if dividends is None or not hasattr(dividends, 'columns'):
         return None
     

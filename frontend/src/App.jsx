@@ -376,6 +376,9 @@ function App() {
 
   const assetAllocation = fundHoldings?.asset_allocation
 
+  // This SEC reporting date describes the count, not Yahoo's top-holdings list.
+  const reportingDate = fundHoldings?.reporting_date
+
   return (
     <section className="app">
       <Header selectStock={selectStock} symbol={symbol} />
@@ -390,13 +393,14 @@ function App() {
           <main className={`dashboard-main ${dashboardLoading ? "dashboard-main-hidden" : ""}`}>
             <div className='top-row'>
               <CompanyCard isItemInWatchlist={isItemInWatchlist} company={company} isLoading={companyLoader} error={errorLoader} updateWatchList={updateFundWatchList} symbol={symbol} assetType={assetType} fundName={fundName} etfProfile={etfProfile} mutualFundProfile={mutualFundProfile} />
-              <KeyMetrics stockAllocationPercentage={stockAllocationPercentage} distributionYieldLoading={distributionYieldLoading} distributionYield={distributionYield} setFinishedKeyMetricsDividend={setFinishedKeyMetricsDividend} setFinishedMutualFundExpenseRatioSymbol={setFinishedMutualFundExpenseRatioSymbol} setFinishedKeyMetricsSymbol={setFinishedKeyMetricsSymbol} totalAmountOfHoldings={totalAmountOfHoldings} currency={company?.currency} symbol={symbol} assetType={assetType} etfProfile={etfProfile} />
+              <KeyMetrics stockAllocationPercentage={stockAllocationPercentage} distributionYieldLoading={distributionYieldLoading} distributionYield={distributionYield} setFinishedKeyMetricsDividend={setFinishedKeyMetricsDividend} setFinishedMutualFundExpenseRatioSymbol={setFinishedMutualFundExpenseRatioSymbol} setFinishedKeyMetricsSymbol={setFinishedKeyMetricsSymbol} totalAmountOfHoldings={totalAmountOfHoldings} reportingDate={reportingDate} currency={company?.currency} symbol={symbol} assetType={assetType} etfProfile={etfProfile} />
             </div>
+            {/* Use the selected asset's profile so a fund cannot inherit the previous stock's currency. */}
             <div className='bottom-row'>
-              <PriceChart currency={company?.currency || "USD"} metadata={priceMetadata} isLoading={priceLoading} error={priceError} setCompanyDailyPrice={setCompanyDailyPrice} companyDailyPrice={companyDailyPrice} symbol={symbol} assetType={assetType} />
+              <PriceChart currency={assetType === ASSET_TYPES.ETP ? etfProfile?.currency : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundProfile?.currency : company?.currency || "USD"} metadata={priceMetadata} isLoading={priceLoading} error={priceError} setCompanyDailyPrice={setCompanyDailyPrice} companyDailyPrice={companyDailyPrice} symbol={symbol} assetType={assetType} />
               {assetType === ASSET_TYPES.MUTUAL_FUND || assetType === ASSET_TYPES.ETP ? <TopHoldings symbol={symbol} selectStock={selectStock} fundName={fundName} assetAllocation={assetAllocation} holdings={assetTypeHoldings} assetType={assetType} totalAmountOfHoldings={totalAmountOfHoldings} /> : <NewsCard symbol={symbol} setFinishedNewsSymbol={setFinishedNewsSymbol} />}
             </div>
-            {symbol && isStock && <EarningsCard symbol={symbol} currency={company?.currency || "USD"} />}
+            {symbol && isStock && <EarningsCard symbol={symbol} currency={assetType === ASSET_TYPES.ETP ? etfProfile?.currency : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundProfile?.currency : company?.currency || "USD"} />}
             <AISummaryCard />
           </main>
         </div>

@@ -8,7 +8,7 @@ export const CustomTooltip = ({ active, payload, label, formatDate, currency = "
     const formattedPrice = new Intl.NumberFormat("en-US", {
         style: 'currency',
         currency,
-        currencyDisplay: 'narrowSymbol',
+        currencyDisplay: 'symbol',
     }).format(closePrice)
 
     return (
