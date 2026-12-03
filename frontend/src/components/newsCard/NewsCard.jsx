@@ -16,9 +16,10 @@ const NewsCard = ({ symbol, setFinishedNewsSymbol }) => {
         const controller = new AbortController()
         const getCompanyNews = async () => {
             try {
+                setFinishedNewsSymbol("")
                 setIsLoading(true)
                 setError("")
-                const response = await fetch(`${apiBaseUrl}/company-news/${symbol}`, {
+                const response = await fetch(`${apiBaseUrl}/company-news/${encodeURIComponent(symbol)}`, {
                     signal: controller.signal
                 })
                 if (!response.ok) {

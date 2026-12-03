@@ -1,7 +1,7 @@
 import { ASSET_TYPES } from '../../constants/assetTypes'
 import './TopHoldings.css'
 
-const TopHoldings = ({ holdings, assetType, selectStock, totalAmountOfHoldings, assetAllocation, symbol, fundName }) => {
+const TopHoldings = ({ holdings, assetType, selectStock, totalAmountOfHoldings, assetAllocation, symbol, fundName, error }) => {
 
     const holdingData = assetType === ASSET_TYPES.MUTUAL_FUND ? holdings?.data : holdings?.holdings ?? holdings?.data
     const topTenHoldings = holdingData?.slice(0, 10) ?? []
@@ -14,6 +14,15 @@ const TopHoldings = ({ holdings, assetType, selectStock, totalAmountOfHoldings, 
     }, 0)
 
     const hasTopHoldings = topTenHoldings.length > 0
+
+    if (error) {
+        return (
+            <div className='card top-holdings-card'>
+                <h2>Top Holdings</h2>
+                <p>{error}</p>
+            </div>
+        )
+    }
 
     return (
         <div className='card top-holdings-card'>

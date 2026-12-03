@@ -22,6 +22,11 @@ function App() {
   const [etfProfile, setEtfProfile] = useState(null)
   const [mutualFundProfile, setMutualFundProfile] = useState(null)
   const [fundHoldings, setFundHoldings] = useState(null)
+  // Fetch the SEC count independently from Yahoo's holding list.
+  const [fundHoldingsCount, setFundHoldingsCount] = useState(null)
+  const [fundHoldingsCountError, setFundHoldingsCountError] = useState("")
+  const [fundHoldingsCountLoading, setFundHoldingsCountLoading] = useState(false)
+
   const [fundHoldingsError, setFundHoldingsError] = useState("")
   const [fundHoldingsLoading, setFundHoldingsLoading] = useState(false)
   const [companyLoading, setCompanyLoading] = useState(false)
@@ -34,7 +39,7 @@ function App() {
   const [finishedPriceChartSymbol, setFinishedPriceChartSymbol] = useState("")
   const [finishedKeyMetricsSymbol, setFinishedKeyMetricsSymbol] = useState("")
   const [finishedKeyMetricsDividend, setFinishedKeyMetricsDividend] = useState("")
-  const [finishedMutualFundExpenseRatioSymbol, setFinishedMutualFundExpenseRatioSymbol] = useState(false)
+  const [finishedMutualFundExpenseRatioSymbol, setFinishedMutualFundExpenseRatioSymbol] = useState("")
   const [finishedOverviewSymbol, setFinishedOverviewSymbol] = useState("")
   const [finishedNewsSymbol, setFinishedNewsSymbol] = useState("")
 
@@ -67,11 +72,11 @@ function App() {
 
     const getCompanyCard = async () => {
       try {
+        setFinishedOverviewSymbol("")
         setCompanyLoading(true)
         setCompanyError("")
-        const companyCardResponse = await fetch(`${apiBaseUrl}/company/${symbol}`,
+        const companyCardResponse = await fetch(`${apiBaseUrl}/company/${encodeURIComponent(symbol)}`,
           { signal: controller.signal }
-
         )
         const companyCarddata = await companyCardResponse.json()
 
@@ -96,6 +101,9 @@ function App() {
       }
     }
     getCompanyCard()
+    return () => {
+      controller.abort()
+    }
   }, [symbol, isStock])
 
   // ETF profile data must finish loading before dependent cards request their data.
@@ -109,10 +117,11 @@ function App() {
 
     const fetchEtfProfile = async () => {
       try {
+        setFinishedOverviewSymbol("")
         setEtfProfile(null)
         setEtfLoading(true)
         setEtfError("")
-        const fundFetchEtfResponse = await fetch(`${apiBaseUrl}/etf/${symbol}`,
+        const fundFetchEtfResponse = await fetch(`${apiBaseUrl}/etf/${encodeURIComponent(symbol)}`,
           { signal: controller.signal }
         )
         if (!fundFetchEtfResponse.ok) {
@@ -153,7 +162,7 @@ function App() {
       try {
         setDistributionYield(null)
         setDistributionYieldLoading(true)
-        const FetchEtfDistributionYieldResponse = await fetch(`${apiBaseUrl}/distribution-yield/${symbol}`,
+        const FetchEtfDistributionYieldResponse = await fetch(`${apiBaseUrl}/distribution-yield/${encodeURIComponent(symbol)}`,
           { signal: controller.signal }
         )
         if (!FetchEtfDistributionYieldResponse.ok) {
@@ -193,10 +202,11 @@ function App() {
 
     const fetchMutualFundProfile = async () => {
       try {
+        setFinishedOverviewSymbol("")
         setMutualFundProfile(null)
         setMutualFundLoading(true)
         setMutualFundError("")
-        const mutualFundProfileResponse = await fetch(`${apiBaseUrl}/mutual-fund/${symbol}`,
+        const mutualFundProfileResponse = await fetch(`${apiBaseUrl}/mutual-fund/${encodeURIComponent(symbol)}`,
           { signal: controller.signal }
         )
 
@@ -279,10 +289,11 @@ function App() {
 
     const fetchPriceCard = async () => {
       try {
+        setFinishedPriceChartSymbol("")
         setPriceError("")
         setPriceLoading(true)
         setPriceMetadata(null)
-        const response = await fetch(`${apiBaseUrl}/price-history/${symbol}?include_metadata=true`, {
+        const response = await fetch(`${apiBaseUrl}/price-history/${encodeURIComponent(symbol)}?include_metadata=true`, {
           signal: controller.signal
         })
 
@@ -326,9 +337,13 @@ function App() {
 
     const getFundHoldings = async () => {
       try {
+        setFinishedFundHoldingsSymbol("")
         setFundHoldingsError("")
         setFundHoldingsLoading(true)
-        const response = await fetch(`${apiBaseUrl}/fund/holdings/${symbol}`, { signal: controller.signal })
+        const response = await fetch(`${apiBaseUrl}/fund/holdings/${encodeURIComponent(symbol)}`, { signal: controller.signal })
+        if (!response.ok) {
+          throw new Error(`Holdings request failed with status ${response.status}`)
+        }
         const data = await response.json()
         setFundHoldings(data)
       } catch (err) {
@@ -350,6 +365,55 @@ function App() {
     }
   }, [symbol, assetType])
 
+  useEffect(() => {
+    // Clear the previous selection's count before loading another fund.
+    setFundHoldingsCount(null)
+    setFundHoldingsCountError("")
+    setFundHoldingsCountLoading(false)
+
+    const isFund = assetType === ASSET_TYPES.ETP || assetType === ASSET_TYPES.MUTUAL_FUND
+
+    if (!symbol || !isFund) return
+
+    const controller = new AbortController()
+
+    const getFundHoldingsCount = async () => {
+      setFundHoldingsCountLoading(true)
+
+      try {
+        const response = await fetch(`${apiBaseUrl}/fund/holdings-count/${encodeURIComponent(symbol)}`, {
+          signal: controller.signal
+        })
+
+        if (!response.ok) {
+          throw new Error(
+            `Holding count request failed: ${response.status}`
+          )
+        }
+        const data = await response.json()
+
+        if (!controller.signal.aborted) {
+          setFundHoldingsCount(data)
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error(error)
+          setFundHoldingsCountError("Unable to load holdings count")
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setFundHoldingsCountLoading(false)
+        }
+      }
+    }
+    getFundHoldingsCount()
+    // Prevent a previous fund's request from updating the current selection.
+    return () => {
+      controller.abort()
+    }
+  }, [symbol, assetType])
+
+
   const companyLoader = isStock ? companyLoading : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundLoading : etfLoading
   const errorLoader = isStock ? companyError : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundError : etfError
 
@@ -370,14 +434,14 @@ function App() {
   const etfHoldingsCount = Array.isArray(etfProfile?.holdings) && etfProfile.holdings.length > 0
     ? etfProfile.holdings.length : null
 
-  const totalAmountOfHoldings = fundHoldings?.total_holdings ?? (assetType === ASSET_TYPES.ETP ? etfHoldingsCount : null)
+  const totalAmountOfHoldings = fundHoldingsCount?.total_holdings ?? (assetType === ASSET_TYPES.ETP ? etfHoldingsCount : null)
 
   const stockAllocationPercentage = fundHoldings?.stock_allocation_pct
 
   const assetAllocation = fundHoldings?.asset_allocation
 
   // This SEC reporting date describes the count, not Yahoo's top-holdings list.
-  const reportingDate = fundHoldings?.reporting_date
+  const reportingDate = fundHoldingsCount?.total_holdings != null ? fundHoldingsCount?.reporting_date : null
 
   return (
     <section className="app">
@@ -398,7 +462,7 @@ function App() {
             {/* Use the selected asset's profile so a fund cannot inherit the previous stock's currency. */}
             <div className='bottom-row'>
               <PriceChart currency={assetType === ASSET_TYPES.ETP ? etfProfile?.currency : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundProfile?.currency : company?.currency || "USD"} metadata={priceMetadata} isLoading={priceLoading} error={priceError} setCompanyDailyPrice={setCompanyDailyPrice} companyDailyPrice={companyDailyPrice} symbol={symbol} assetType={assetType} />
-              {assetType === ASSET_TYPES.MUTUAL_FUND || assetType === ASSET_TYPES.ETP ? <TopHoldings symbol={symbol} selectStock={selectStock} fundName={fundName} assetAllocation={assetAllocation} holdings={assetTypeHoldings} assetType={assetType} totalAmountOfHoldings={totalAmountOfHoldings} /> : <NewsCard symbol={symbol} setFinishedNewsSymbol={setFinishedNewsSymbol} />}
+              {assetType === ASSET_TYPES.MUTUAL_FUND || assetType === ASSET_TYPES.ETP ? <TopHoldings error={fundHoldingsError} symbol={symbol} selectStock={selectStock} fundName={fundName} assetAllocation={assetAllocation} holdings={assetTypeHoldings} assetType={assetType} totalAmountOfHoldings={totalAmountOfHoldings} /> : <NewsCard symbol={symbol} setFinishedNewsSymbol={setFinishedNewsSymbol} />}
             </div>
             {symbol && isStock && <EarningsCard symbol={symbol} currency={assetType === ASSET_TYPES.ETP ? etfProfile?.currency : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundProfile?.currency : company?.currency || "USD"} />}
             <AISummaryCard />

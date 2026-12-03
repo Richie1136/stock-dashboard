@@ -217,10 +217,6 @@ def fund_holdings(symbol):
         return jsonify(fund_holdings_cache[symbol])
     try:
          start = time.perf_counter()
-         # Get total holdings count from SEC
-         fund_holdings_data = get_fund_holdings_by_symbol(symbol)
-         print("SEC HOLDING TIME:", time.perf_counter() - start)
-         start = time.perf_counter()
          # Get top 10 holdings from Yahoo Finance
          fund = Ticker(symbol)
          yahoo_data = fund.fund_holding_info.get(symbol, {})
@@ -294,8 +290,6 @@ def fund_holdings(symbol):
 
          fund_holdings_data = {
               "data": formatted_holdings,
-              "reporting_date": fund_holdings_data.get("reporting_date"),
-              "total_holdings": fund_holdings_data.get("total_holdings", 0),
               "stock_allocation_pct": stock_position * 100 if stock_position is not None else None,
               "asset_allocation": asset_allocation
          }

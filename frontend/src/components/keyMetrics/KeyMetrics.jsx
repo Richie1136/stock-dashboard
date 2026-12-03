@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import './KeyMetrics.css'
 import Loading from '../loading/Loading'
 
-import { formatLargePriceValue, formatMetrics, formatMarketCap, formatNetAssets, convertDecimalToPercentage, getSymbol, formatIPOLayout } from '../../helperFunctions'
+import { formatLargePriceValue, formatMetrics, formatMarketCap, formatNetAssets, convertDecimalToPercentage, getSymbol } from '../../helperFunctions'
 import { apiBaseUrl } from '../../utils/apiConfig'
 import { ASSET_TYPES, isStockAssetType } from '../../constants/assetTypes'
 import { StarRating } from '../../helperFunctions/StarRating'
@@ -26,9 +26,10 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
 
         const getCompanyKeyMetrics = async () => {
             try {
+                setFinishedKeyMetricsSymbol("")
                 setCompanyMetricsLoading(true)
                 setCompanyMetricsError("")
-                const response = await fetch(`${apiBaseUrl}/metrics/${symbol}`,
+                const response = await fetch(`${apiBaseUrl}/metrics/${encodeURIComponent(symbol)}`,
                     { signal: controller.signal }
                 )
                 if (!response.ok) {
@@ -64,10 +65,11 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
 
         const getMutualFundsExpenseRatio = async () => {
             try {
+                setFinishedMutualFundExpenseRatioSymbol("")
                 setMutualFundExpenseRatioLoading(true)
                 setMutualFundExpenseRatioError("")
 
-                const response = await fetch(`${apiBaseUrl}/mutual-fund/expense-ratio/${symbol}`, { signal: controller.signal })
+                const response = await fetch(`${apiBaseUrl}/mutual-fund/expense-ratio/${encodeURIComponent(symbol)}`, { signal: controller.signal })
 
                 if (!response.ok) {
                     throw new Error(`Metrics request failed with status ${response.status}`
@@ -92,7 +94,7 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
         return () => {
             controller.abort()
         }
-    }, [symbol, assetType])
+    }, [symbol, assetType, setFinishedMutualFundExpenseRatioSymbol])
 
     useEffect(() => {
         if (!symbol || assetType !== ASSET_TYPES.ETP) return
@@ -101,7 +103,8 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
 
         const getFundsDividendYield = async () => {
             try {
-                const response = await fetch(`${apiBaseUrl}/dividends/${symbol}`,
+                setFinishedKeyMetricsDividend("")
+                const response = await fetch(`${apiBaseUrl}/dividends/${encodeURIComponent(symbol)}`,
                     { signal: controller.signal }
                 )
                 if (!response.ok) {
@@ -170,7 +173,7 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
         { label: "Stock Allocation: ", value: Number.isFinite(stockAllocationPercentage) ? stockAllocationPercentage.toFixed(2) : "N/A", suffix: getSymbol("%", stockAllocationPercentage) },
         { label: "Net Assets: ", value: formatNetAssets(convertNetAssetToNumber) },
         { label: "Expense Ratio: ", value: fees?.net_expense_ratio_pct != null ? fees?.net_expense_ratio_pct?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A", suffix: getSymbol("%", fees?.net_expense_ratio_pct) },
-        { label: "Holdings: ", value: totalAmountOfHoldings != null ? totalAmountOfHoldings.toLocaleString("en-US") : "N/A" },
+        { label: "Holdings: ", value: totalAmountOfHoldings != null ? totalAmountOfHoldings.toLocaleString("en-US") : "N/A", as_of: reportingDate },
         { label: "Portfolio Turnover: ", value: `${formatMetrics(fees?.portfolio_turnover_pct)}`, suffix: getSymbol("%", fees?.portfolio_turnover_pct) },
         { label: "Morningstar Overall Rating", value: <StarRating rating={morningstar_overall_rating} /> },
         { label: "Morningstar Risk Rating", value: <StarRating rating={morningstar_risk_rating} /> }
@@ -187,7 +190,7 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
         { label: "Expense Ratio: ", value: `${formatMetrics(convertDecimalToPercentage(net_expense_ratio))}`, suffix: getSymbol("%", net_expense_ratio) },
         { label: "52 Week High: ", value: formatMetrics(week52High), prefix: getSymbol("$", week52High) },
         { label: "52 Week Low: ", value: formatMetrics(week52Low), prefix: getSymbol("$", week52Low) },
-        { label: "Holdings: ", value: totalAmountOfHoldings != null ? totalAmountOfHoldings.toLocaleString("en-US") : "N/A" },
+        { label: "Holdings: ", value: totalAmountOfHoldings != null ? totalAmountOfHoldings.toLocaleString("en-US") : "N/A", as_of: reportingDate },
         { label: "Portfolio Turnover: ", value: `${formatMetrics(convertDecimalToPercentage(portfolio_turnover))}`, suffix: getSymbol("%", portfolio_turnover) }
     ]
 

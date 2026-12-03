@@ -20,7 +20,7 @@ const EarningsCard = ({ symbol, currency }) => {
             try {
                 setCompanyEarningsCardLoading(true)
                 setCompanyEarningsError("")
-                const response = await fetch(`${apiBaseUrl}/company-earnings/${symbol}`,
+                const response = await fetch(`${apiBaseUrl}/company-earnings/${encodeURIComponent(symbol)}`,
                     { signal: controller.signal }
                 )
                 if (!response.ok) {
