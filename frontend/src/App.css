@@ -36,7 +36,7 @@ button {
 .top-row,
 .bottom-row {
   display: grid;
-  grid-template-columns: 3fr 1fr;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1.2fr);
   gap: 24px;
   align-items: start;
 }
