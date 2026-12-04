@@ -220,6 +220,11 @@ def fund_holdings(symbol):
          # Get top 10 holdings from Yahoo Finance
          fund = Ticker(symbol)
          yahoo_data = fund.fund_holding_info.get(symbol, {})
+         if not isinstance(yahoo_data, dict):
+             print(f"YAHOO HOLDINGS ERROR for {symbol}: {yahoo_data}")
+             return jsonify({
+                 "error": "Yahoo Finance holdings data unavailable"
+             }), 502
          print("YAHOO HOLDING TIME:", time.perf_counter() - start)
 
          allocation_fields = {
@@ -334,6 +339,11 @@ def fund_calculate_dividend_yield(symbol):
     try:
         fund = Ticker(symbol)
         yahoo_key_stats = fund.key_stats.get(symbol, {})
+        if not isinstance(yahoo_key_stats, dict):
+            print(f"YAHOO Dividend error for {symbol}: {yahoo_key_stats}")
+            return jsonify({
+                "error": "Yahoo finance dividend data unavailable"
+            }), 502
         dividend_yield = yahoo_key_stats.get("yield")
 
         if dividend_yield is None:
