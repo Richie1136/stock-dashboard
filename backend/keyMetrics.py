@@ -219,6 +219,10 @@ def fund_holdings(symbol):
          start = time.perf_counter()
          # Get top 10 holdings from Yahoo Finance
          fund = Ticker(symbol)
+         crumb_response = fund.session.get( "https://query2.finance.yahoo.com/v1/test/getcrumb",
+    timeout=10)
+         print("YAHOO CRUMB STATUS:", crumb_response.status_code)
+         print("YAHOO COOKIE COUNT:", len(fund.session.cookies))
          yahoo_data = fund.fund_holding_info.get(symbol, {})
          if not isinstance(yahoo_data, dict):
              print(f"YAHOO HOLDINGS ERROR for {symbol}: {yahoo_data}")
