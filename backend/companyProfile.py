@@ -130,6 +130,7 @@ def fund_etf_profile(symbol):
     profile_data = search_response.json()
 
     if "Information" in profile_data:
+        print("ALPHA VANTAGE ETF INFORMATION:", profile_data['Information'])
         return jsonify({
             "error": "ETF Profile rate limit has been hit"
         }), 429
