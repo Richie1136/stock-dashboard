@@ -123,7 +123,7 @@ const CompanyCard = ({ symbol, isLoading, error, company, isItemInWatchlist, ass
                             </div>
                             <div className='company-details'>
                                 <FaCalendarAlt />
-                                <span className='details-label'>IPO: </span>
+                                <span className='details-label'>IPO Date: </span>
                                 <span className='details-value'>{formatIPOLayout(ipo)}</span>
                             </div>
                         </div>
