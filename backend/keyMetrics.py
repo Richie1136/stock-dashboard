@@ -381,60 +381,147 @@ def mutual_fund_expense_ratio(symbol):
     
     if symbol in mutual_fund_expense_ratio_cache:
         return jsonify(mutual_fund_expense_ratio_cache[symbol])
+    
+    try:
 
-    fund = Ticker(symbol)
+        fund = Ticker(symbol)
 
-    yahoo_profile = fund.fund_profile.get(symbol, {})
-    yahoo_performance = fund.fund_performance.get(symbol, {})
-    yahoo_summary = fund.summary_detail.get(symbol, {})
-    yahoo_key_stats = fund.key_stats.get(symbol, {})
+        # Safely retrieve each Yahoo Finance module.
+
+        def get_yahoo_module(module_name):
+            try:
+                response = getattr(fund, module_name)
+
+                data = (
+                    response.get(symbol, {})
+                    if isinstance(response, dict)
+                    else {}
+                )
+                if isinstance(data, dict) and data:
+                    return data 
+                
+                print(f"Yahoo {module_name} unavailable for {symbol}")
+
+            except Exception as error:
+                print(
+                    f"Yahoo {module_name} failed for {symbol}: "
+                    f"{type(error).__name__}"
+                )
+            return {}
+
+        yahoo_profile = get_yahoo_module("fund_profile")
+        yahoo_performance = get_yahoo_module("fund_performance")
+        yahoo_summary = get_yahoo_module("summary_detail")
+        yahoo_key_stats = get_yahoo_module("key_stats")
 
     # Expense Ratio
 
-    expense_ratio = yahoo_profile.get("feesExpensesInvestment", {}).get("netExpRatio")
+        fees = yahoo_profile.get("feesExpensesInvestment", {})
 
-    # Net Assets
+        if not isinstance(fees, dict):
+            fees = {}
 
-    net_assets = yahoo_summary.get("totalAssets")
+        expense_ratio = fees.get("netExpRatio")
 
-    # Dividend Yield
+        # Net Assets
 
-    dividend_yield = yahoo_summary.get("yield")
+        net_assets = yahoo_summary.get("totalAssets")
 
-    # Morningstar Ratings
+        # Dividend Yield
 
-    morningstar_overall_rating = yahoo_key_stats.get("morningStarOverallRating")
+        dividend_yield = yahoo_summary.get("yield")
 
-    morningstar_risk_rating = yahoo_key_stats.get("morningStarRiskRating")
+        # Morningstar Ratings
 
-    # Portfolio Turnover
+        morningstar_overall_rating = yahoo_key_stats.get("morningStarOverallRating")
 
-    portfolio_turnover = yahoo_key_stats.get("annualHoldingsTurnover")
+        morningstar_risk_rating = yahoo_key_stats.get("morningStarRiskRating")
 
-    # Beta (5Y)
+        # Portfolio Turnover
 
-    risk_statistics = yahoo_performance.get("riskOverviewStatistics", {}).get("riskStatistics", [])
+        portfolio_turnover = yahoo_key_stats.get("annualHoldingsTurnover")
 
-    beta_5y = next((risk.get("beta") for risk in risk_statistics if risk.get("year") == "5y"), None)
+        # Beta (5Y)
 
-    key_metrics_expense_ratio_data = {
-        "summary": {
-            "assets": {
-                "net_assets_usd": net_assets
-            },
-            "fees": {
-                "net_expense_ratio_pct": expense_ratio * 100 if expense_ratio is not None else None,
-                "portfolio_turnover_pct": portfolio_turnover * 100 if portfolio_turnover is not None else None
-            },
-            "risk_ratio": {
-                "beta_5y": beta_5y
-            },
-            "dividend_yield_pct": dividend_yield * 100 if dividend_yield is not None else None,
-            "morningstar_overall_rating": morningstar_overall_rating,
-            "morningstar_risk_rating": morningstar_risk_rating
+        risk_overview = yahoo_performance.get("riskOverviewStatistics", {})
+
+        if not isinstance(risk_overview, dict):
+            risk_overview = {}
+
+        risk_statistics = risk_overview.get("riskStatistics", [])
+
+        if not isinstance(risk_statistics, list):
+            risk_statistics = []
+
+        beta_5y = next((risk.get("beta") for risk in risk_statistics if isinstance(risk, dict) and risk.get("year") == "5y"),None)
+
+        # Safely convert decimal values to percentages.
+
+        def to_percentage(value):
+            return (
+                value * 100
+                if isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                else None
+            )
+        
+        expense_ratio_pct = to_percentage(expense_ratio)
+        portfolio_turnover_pct = to_percentage(portfolio_turnover)
+        dividend_yield_pct = to_percentage(dividend_yield)
+
+        # Return an error if no metrics are available.
+
+        if all(value is None for value in (
+            net_assets,
+            expense_ratio_pct,
+            portfolio_turnover_pct,
+            dividend_yield_pct,
+            morningstar_overall_rating,
+            morningstar_risk_rating,
+            beta_5y
+        )):
+            return jsonify({
+                "error": f"Mutual fund metrics unavailable for {symbol}"
+            }), 502
+
+        key_metrics_expense_ratio_data = {
+            "summary": {
+                "assets": {
+                    "net_assets_usd": net_assets
+                },
+                "fees": {
+                    "net_expense_ratio_pct": expense_ratio_pct,
+                    "portfolio_turnover_pct": portfolio_turnover_pct
+                },
+                "risk_ratio": {
+                    "beta_5y": beta_5y
+                },
+                "dividend_yield_pct": dividend_yield_pct,
+                "morningstar_overall_rating": morningstar_overall_rating,
+                "morningstar_risk_rating": morningstar_risk_rating
+            }
         }
-    }
 
-    mutual_fund_expense_ratio_cache[symbol] = key_metrics_expense_ratio_data
+        # Only cache when all four modules were retrieved successfully
 
-    return jsonify(key_metrics_expense_ratio_data)
+        if all((
+            yahoo_profile,
+            yahoo_performance,
+            yahoo_summary,
+            yahoo_key_stats
+        )):
+            
+
+            mutual_fund_expense_ratio_cache[symbol] = key_metrics_expense_ratio_data
+
+        return jsonify(key_metrics_expense_ratio_data)
+
+    except Exception as error:
+        print(
+            f"Yahoo mutual fund metrics failed for {symbol}: "
+            f"{type(error).__name__}"
+        )
+
+        return jsonify({
+            "error": f"Mutual fund metrics unavailable for {symbol}"
+        }), 502

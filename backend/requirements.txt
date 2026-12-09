@@ -1,7 +1,11 @@
+
 Flask
 Flask-Cors
 gunicorn
 python-dotenv
-requests
-yahooquery
-yfinance
+requests==2.32.5
+yahooquery==2.4.1
+yfinance==1.7.0
+curl-cffi==0.16.3
+pandas==2.3.3
+requests-futures==1.1.0

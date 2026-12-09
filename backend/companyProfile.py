@@ -130,7 +130,6 @@ def fund_etf_profile(symbol):
     profile_data = search_response.json()
 
     if "Information" in profile_data:
-        print("ALPHA VANTAGE ETF INFORMATION:", profile_data['Information'])
         return jsonify({
             "error": "ETF Profile rate limit has been hit"
         }), 429
@@ -196,23 +195,58 @@ mutual_fund_profile_cache = {}
 def fund_mutual_fund_profile_(symbol):
     symbol = symbol.strip().upper()
     if symbol in mutual_fund_profile_cache:
-
         return jsonify(mutual_fund_profile_cache[symbol])
-    fund = Ticker(symbol)
-
-    yahoo_quote_type = fund.quote_type.get(symbol, {})
-
-    inception_date = yahoo_quote_type.get("firstTradeDateEpochUtc")
-
-    price_data = fund.price.get(symbol, {})
-
-
-    if inception_date:
-        inception_date = str(inception_date).split(" ")[0]
     
-    profile_data = {
-        "firstpricedate": inception_date,
-        "currency": price_data.get("currency")
-    }
-    mutual_fund_profile_cache[symbol] = profile_data
-    return jsonify(profile_data)
+    try:
+        fund = Ticker(symbol)
+
+        quote_response = fund.quote_type
+
+        yahoo_quote_type = (
+            quote_response.get(symbol, {})
+            if isinstance(quote_response, dict)
+            else {}
+        )
+
+        if not isinstance(yahoo_quote_type, dict) or not yahoo_quote_type:
+            print(f"Yahoo quote type unavailable for {symbol}")
+            return jsonify({
+                "error": f"Mutual fund profile unavailable for {symbol}"
+            }), 502
+        
+        inception_date = yahoo_quote_type.get("firstTradeDateEpochUtc")
+
+        price_response = fund.price
+
+        price_data = (
+            price_response.get(symbol, {})
+            if isinstance(price_response, dict)
+            else {}
+        )
+
+        if not isinstance(price_data, dict) or not price_data:
+            print(f"Yahoo price data unavailable for {symbol}")
+            return jsonify({
+                "error": f"Mutual fund price data unavailable for {symbol}"
+            }), 502
+
+
+        if inception_date:
+            inception_date = str(inception_date).split(" ")[0]
+    
+        profile_data = {
+            "firstpricedate": inception_date,
+            "currency": price_data.get("currency")
+        }
+        mutual_fund_profile_cache[symbol] = profile_data
+        return jsonify(profile_data)
+
+    except Exception as error:
+        print(
+            f"Yahoo mutual fund profile failed for {symbol}:"
+            f"{type(error).__name__}"
+        )
+
+        return jsonify({
+            "error": f"Mutual fund profile unavailable for {symbol}"
+        }), 502
