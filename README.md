@@ -1,13 +1,17 @@
 # Stock Dashboard
 
-A full-stack financial research dashboard built with React, JavaScript, Python, and Flask. The application allows users to search for stocks, ETFs, and mutual funds, explore company information, key financial metrics, historical price charts, financial news, and earnings data.
+A full-stack financial research dashboard built with React, JavaScript, Python, and Flask. The application allows users to research stocks, ETFs, and mutual funds through interactive price charts, financial metrics, fund holdings, company news, and earnings data.
+
+## Live Demo 
+
+[View Live Stock Dashboard](https://stock-dashboard-eight-psi.vercel.app/)
 
 ## Tech Stack
 
 ### Frontend
 - React
-- Vite
 - JavaScript
+- Vite
 - CSS
 - Recharts
 
@@ -15,10 +19,62 @@ A full-stack financial research dashboard built with React, JavaScript, Python, 
 - Python
 - Flask
 - Flask-CORS
+- Gunicorn
+- Pandas
 
-### APIs
+### APIs & Data Sources
 - Finnhub API
 - Alpha Vantage API
+- Yahoo Finance (yfinance and yahooquery)
+- SEC EDGAR
+
+### Deployment
+- Vercel - Frontend
+- Railway - Backend
+- GitHub - Version Control
+
+## Current Features
+
+### Search & Watchlist
+- Stock, ETF, and mutual fund search
+- Dynamic search suggestions
+- Persistent watchlist
+- Asset-specific dashboard rendering
+
+### Stock Research
+- Company profiles and logos
+- Key financial and valuation metrics
+- Company news
+- Historical earnings comparisons
+- Upcoming earnings dates and estimates
+
+### ETF & Mutual Fund Research
+- Fund profiles
+- Top 10 holdings and portfolio weights
+- Total holdings count and reporting dates
+- Net assets
+- Expense ratios
+- Portfolio turnover
+- Dividend and distribution yields
+- Asset allocation data
+- Mutual fund Morningstar ratings
+
+### Data Visualization
+- Interactive historical price charts
+- Multiple timeframes: 5D, 1M, 3M, 6M, YTD, 1Y, 5Y, All
+- Historical price performance
+- Actual vs, estimated earnings charts
+- Price chart tooltips
+
+### Backend & Reliability
+- REST API endpoints
+- Integration with multiple financial data providers
+- Data normalization
+- Backend API caching
+- Historical price cache metadata
+- API fallback mechanisms
+- Error handling and loading states
+- Environments-based API configuration
 
 ## Screenshots
 
@@ -30,32 +86,22 @@ A full-stack financial research dashboard built with React, JavaScript, Python, 
 
 ![Search Suggestions](assets/search_suggestions.png)
 
-### Dashboard After Selecting a Stock
+### Individual Stock Dashboard
 
 ![Dashboard](assets/dashboard_with_stock_selected.png)
 
-## Current Features
-
-- Stock, ETF & Mutual Fund Search
-- Search Suggestions
-- Company & Fund Information
-- Company Logos
-- Key Financial Metrics
-- Interactive Historical Price Charts (5D, 10D, 1M, 3M, 100D)
-- Watchlist
-- Latest Company News
-- Earnings History
-- Upcoming Earnings
-- Backend API Caching
-- Error Handling
-- Loading States
-
 ## Planned Features
 
-- AI Stock Summaries
-- AI Stock Comparisons
+- AI-powered stock and fund summaries
+- AI-powered investment comparisons
 - Portfolio Insights
+- Improved company news filtering
+- User interface and responsive design improvements
 
 ## Status
 
-🚧 Active Development
+🚧 Live and Operational - Active Development
+
+The React frontend is deployed on Vercel, and the Python/Flask backend is deployed on Railway.
+
+This project is intended for educational and financial research purposes.
