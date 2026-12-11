@@ -5,7 +5,7 @@ import { formatFundName } from '../../helperFunctions/formatFundName'
 import { FaIndustry, FaBuilding, FaCalendarAlt, FaLink, FaBolt } from 'react-icons/fa'
 import { ASSET_TYPES, isStockAssetType } from '../../constants/assetTypes'
 
-const CompanyCard = ({ symbol, isLoading, error, company, isItemInWatchlist, assetType, fundName, etfProfile, mutualFundProfile, updateWatchList }) => {
+const CompanyCard = ({ symbol, isLoading, error, company, isItemInWatchlist, isWatchlistFull, assetType, fundName, etfProfile, mutualFundProfile, updateWatchList }) => {
 
     const isStock = isStockAssetType(assetType)
 
@@ -20,7 +20,7 @@ const CompanyCard = ({ symbol, isLoading, error, company, isItemInWatchlist, ass
     if (error) {
         return (
             <div className="card company-card">
-                <h3>{isStock ? "Company Overview" : "Fund Overview"}</h3>
+                <h2>{isStock ? "Company Overview" : "Fund Overview"}</h2>
                 <p>{error}</p>
             </div>
         )
@@ -28,23 +28,23 @@ const CompanyCard = ({ symbol, isLoading, error, company, isItemInWatchlist, ass
 
     if (!company && isStock) {
         return <div className='card company-card'>
-            <h3>Company Overview</h3>
-            <p>Search for a stock to display company information.</p>
+            <h2>Investment Overview</h2>
+            <p>Select a stock, ETF, or mutual fund to view its profile.</p>
         </div>
     }
 
     if (company?.error && isStock) {
         return <div className='card company-card'>
-            <h3>Company Overview</h3>
+            <h2>Investment Overview</h2>
             <div className='company-header-info'>
-                <h2>{fundName}</h2>
+                <h3>{fundName}</h3>
                 <div className='ticker-row'>
                     <p><strong>{symbol}</strong></p>
                     <span className='asset-badge'>{assetType}</span>
                 </div>
             </div>
             <div className='company-actions'>
-                <button onClick={updateWatchList}>{isItemInWatchlist ? "Remove From Watchlist" : "Add To Watchlist"}</button>
+                <button disabled={isWatchlistFull && !isItemInWatchlist} onClick={updateWatchList}>{isItemInWatchlist ? "Remove From Watchlist" : "Add To Watchlist"}</button>
             </div>
         </div>
     }
@@ -61,15 +61,15 @@ const CompanyCard = ({ symbol, isLoading, error, company, isItemInWatchlist, ass
 
     const displayFundName = formatFundName(fundName)
 
-    const inceptionDate = etfProfile?.inception_date.split(" ")[0]
+    const inceptionDate = etfProfile?.inception_date?.split(" ")[0]
 
     return (
         <div className='card company-card'>
             {assetType === ASSET_TYPES.ETP || assetType === ASSET_TYPES.MUTUAL_FUND ? (
                 <>
-                    <h3>Fund Overview</h3>
+                    <h2>Fund Overview</h2>
                     <div className='company-header-info'>
-                        <h2>{displayFundName}</h2>
+                        <h3>{displayFundName}</h3>
                         <div className='ticker-row'>
                             <p><strong>{symbol}</strong></p>
                             <span className='asset-badge'>{assetType === ASSET_TYPES.ETP ? "Exchange-Traded Fund (ETF)" : "Mutual Fund"}</span>
@@ -95,16 +95,16 @@ const CompanyCard = ({ symbol, isLoading, error, company, isItemInWatchlist, ass
                         )}
                     </div>
                     <div className='company-actions'>
-                        <button onClick={updateWatchList}>{isItemInWatchlist ? "Remove From Watchlist" : "Add To Watchlist"}</button>
+                        <button disabled={isWatchlistFull && !isItemInWatchlist} onClick={updateWatchList}>{isItemInWatchlist ? "Remove From Watchlist" : "Add To Watchlist"}</button>
                     </div>
                 </>
             ) : (
                 <>
-                    <h3>Company Overview</h3>
+                    <h2>Company Overview</h2>
                     <div className='company-header'>
                         {logo && <img className='company-logo' src={logo} alt={name} />}
                         <div className='company-header-info'>
-                            <h2>{name}</h2>
+                            <h3>{name}</h3>
                             <div className='ticker-row'>
                                 <p><strong>{symbol}</strong></p>
                                 <span className='asset-badge'>{assetType}</span>
@@ -133,7 +133,7 @@ const CompanyCard = ({ symbol, isLoading, error, company, isItemInWatchlist, ass
                             <FaLink />
                             {weburl && <a href={weburl} target='_blank' rel='noopener noreferrer'>Website</a>}
                         </div>
-                        <button onClick={updateWatchList}>{isItemInWatchlist ? "Remove From Watchlist" : "Add To Watchlist"}</button>
+                        <button disabled={isWatchlistFull && !isItemInWatchlist} onClick={updateWatchList}>{isItemInWatchlist ? "Remove From Watchlist" : "Add To Watchlist"}</button>
                     </div>
                 </>
             )}

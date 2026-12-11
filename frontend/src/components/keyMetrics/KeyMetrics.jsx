@@ -219,7 +219,7 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
     return (
         <div className='card metrics-card'>
             <h2>Key Metrics</h2>
-            {!symbol && isStock && <h4>{"Search for a stock or ETF to view key metrics."}</h4>}
+            {!symbol && isStock && <p>{"Select an investment to view its key financial performance."}</p>}
             {symbol && (
                 <div className='metrics-grid'>
                     {metricsToDisplay?.map(({ label, value, prefix = "", suffix = "", as_of }) => {

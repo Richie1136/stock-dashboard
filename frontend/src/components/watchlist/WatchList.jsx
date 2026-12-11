@@ -12,15 +12,19 @@ const WatchList = ({ fundWatchList, selectStock, symbol, setFundWatchList }) => 
 
     return (
         <div className='card watch-list'>
-            <h2>Watch List</h2>
+            <h2>Watchlist ({fundWatchList?.length}/10)</h2>
+
+            {fundWatchList.length >= 10 && (
+                <p className='watchlist-full-message'>Your watchlist is full. Remove an investment to add another.</p>
+            )}
 
             {fundWatchList.length === 0 ? (
                 <div className='watchlist-empty'>
                     <p className='watchlist-empty-title'>{"Your watchlist is empty."}</p>
-                    <p className='watchlist-empty-text'>{"Search for a stock or ETF to add one."}</p>
+                    <p className='watchlist-empty-text'>{"Search for an investment to add to your watchlist."}</p>
                 </div>
             )
-                : fundWatchList.length >= 10 ? <h2>{"Max Watchlist length hit"}</h2> : (
+                : (
                     fundWatchList?.map((item) => {
                         return (
                             <div className={`fund-card ${symbol === item.symbol ? 'active' : ''}`} key={item.symbol} onClick={() => selectStock(item)}>

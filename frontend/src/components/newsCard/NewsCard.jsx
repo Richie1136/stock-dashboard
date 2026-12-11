@@ -64,7 +64,7 @@ const NewsCard = ({ symbol, setFinishedNewsSymbol }) => {
             <h2>Company News</h2>
             {isLoading && <Loading />}
             {error && <p>{error}</p>}
-            {!error && !isLoading && symbol && companyNews.length === 0 ? <h4>{"No Company News"}</h4> : !symbol && <h4>{"Search for a stock or ETF to view company news."}</h4>}
+            {!error && !isLoading && symbol && companyNews.length === 0 ? <p>{"No Company News"}</p> : !symbol && <p>{"Select a stock to view the latest company news."}</p>}
             {/* Keep the card compact even when the provider returns a larger news batch. */}
             <div className='news-scroll'>
                 <div className='news-card-list'>

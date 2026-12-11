@@ -63,6 +63,8 @@ function App() {
 
   const isItemInWatchlist = fundWatchList.some((item) => item.symbol === symbol)
 
+  const isWatchlistFull = fundWatchList.length >= 10
+
   useEffect(() => {
     if (!symbol || !isStock) return
 
@@ -268,7 +270,19 @@ function App() {
 
     }
 
-    setFundWatchList([...Object.values(fundWatchList), { "symbol": symbol, "type": assetType, "description": formatFundName(fundName) }])
+    // Prevent adding more than 10 investments.
+
+    if (fundWatchList.length >= 10) return
+
+    setFundWatchList([
+      ...fundWatchList,
+      {
+        symbol: symbol,
+        type: assetType,
+        description: formatFundName(fundName)
+      }
+    ])
+
   }
 
   const selectStock = (selectedStock) => {
@@ -456,7 +470,7 @@ function App() {
           )}
           <main className={`dashboard-main ${dashboardLoading ? "dashboard-main-hidden" : ""}`}>
             <div className='top-row'>
-              <CompanyCard isItemInWatchlist={isItemInWatchlist} company={company} isLoading={companyLoader} error={errorLoader} updateWatchList={updateFundWatchList} symbol={symbol} assetType={assetType} fundName={fundName} etfProfile={etfProfile} mutualFundProfile={mutualFundProfile} />
+              <CompanyCard isWatchlistFull={isWatchlistFull} isItemInWatchlist={isItemInWatchlist} company={company} isLoading={companyLoader} error={errorLoader} updateWatchList={updateFundWatchList} symbol={symbol} assetType={assetType} fundName={fundName} etfProfile={etfProfile} mutualFundProfile={mutualFundProfile} />
               <KeyMetrics stockAllocationPercentage={stockAllocationPercentage} distributionYieldLoading={distributionYieldLoading} distributionYield={distributionYield} setFinishedKeyMetricsDividend={setFinishedKeyMetricsDividend} setFinishedMutualFundExpenseRatioSymbol={setFinishedMutualFundExpenseRatioSymbol} setFinishedKeyMetricsSymbol={setFinishedKeyMetricsSymbol} totalAmountOfHoldings={totalAmountOfHoldings} reportingDate={reportingDate} currency={company?.currency} symbol={symbol} assetType={assetType} etfProfile={etfProfile} />
             </div>
             {/* Use the selected asset's profile so a fund cannot inherit the previous stock's currency. */}

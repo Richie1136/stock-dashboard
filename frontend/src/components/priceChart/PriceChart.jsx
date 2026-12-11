@@ -6,6 +6,9 @@ import { CustomTooltip } from './customTooltip'
 import { formatLargePriceValue } from '../../helperFunctions/formatLargePriceValue'
 import { formatDate } from '../../helperFunctions'
 
+const TIMELINE_OPTIONS = ["5D", "1M", "3M", "6M", "YTD", "1Y", "5Y", "ALL"]
+
+
 const PriceChart = ({ symbol, companyDailyPrice, isLoading, error, metadata, currency }) => {
 
     const [selectedTimeline, setSelectedTimeline] = useState("1Y")
@@ -24,8 +27,8 @@ const PriceChart = ({ symbol, companyDailyPrice, isLoading, error, metadata, cur
 
     if (!symbol) {
         return <div className='card chart-card'>
-            <h3>{"Price Chart"}</h3>
-            <p>{"Search for a stock or fund to display the price chart data."}</p>
+            <h2>Price Chart</h2>
+            <p>{"Select an investment to view its historical price performance."}</p>
         </div>
     }
 
@@ -125,20 +128,20 @@ const PriceChart = ({ symbol, companyDailyPrice, isLoading, error, metadata, cur
         <div className='card chart-card'>
             <div className='chart-header'>
                 <div className='chart-title'>
-                    <h3>Price Chart</h3>
+                    <h2>Price Chart</h2>
                     <span className={`chart-return ${fundAmountReturned > 0 ? "positive" : fundAmountReturned < 0 ? "negative" : "neutral"}`}>
                         {returnedPercentageValue}
                     </span>
                 </div>
                 <div className='timeline-buttons'>
-                    <button className={selectedTimeline === "5D" ? "active" : ''} onClick={() => setSelectedTimeline("5D")}>{"5D"}</button>
-                    <button className={selectedTimeline === "1M" ? "active" : ''} onClick={() => setSelectedTimeline("1M")}>{"1M"}</button>
-                    <button className={selectedTimeline === "3M" ? "active" : ''} onClick={() => setSelectedTimeline("3M")}>{"3M"}</button>
-                    <button className={selectedTimeline === "6M" ? "active" : ''} onClick={() => setSelectedTimeline("6M")}>{"6M"}</button>
-                    <button className={selectedTimeline === "YTD" ? "active" : ''} onClick={() => setSelectedTimeline("YTD")}>{"YTD"}</button>
-                    <button className={selectedTimeline === "1Y" ? "active" : ''} onClick={() => setSelectedTimeline("1Y")}>{"1Y"}</button>
-                    <button className={selectedTimeline === "5Y" ? "active" : ''} onClick={() => setSelectedTimeline("5Y")}>{"5Y"}</button>
-                    <button className={selectedTimeline === "ALL" ? "active" : ''} onClick={() => setSelectedTimeline("ALL")}>All</button>
+                    {TIMELINE_OPTIONS.map((timeline) => (
+                        <button key={timeline}
+                            className={selectedTimeline === timeline ? "active" : ''}
+                            onClick={() => setSelectedTimeline(timeline)}
+                        >
+                            {timeline === "ALL" ? "All" : timeline}
+                        </button>
+                    ))}
                 </div>
             </div>
             {metadata && (

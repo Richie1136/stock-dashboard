@@ -18,9 +18,14 @@
     gap: 6px;
 }
 
-.company-header-info h2,
+.company-header-info h3,
 .company-header-info p {
     margin: 0;
+}
+
+.company-header-info h3 {
+    font-size: 20px;
+    font-weight: 600;
 }
 
 .company-actions {
@@ -95,4 +100,9 @@
 
 .details-value {
     color: white;
+}
+
+.company-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }

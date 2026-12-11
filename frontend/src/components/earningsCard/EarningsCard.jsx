@@ -82,10 +82,10 @@ const EarningsCard = ({ symbol, currency }) => {
 
     return (
         <div className='card earnings-card'>
-            <h1>Upcoming Earnings</h1>
+            <h2>Upcoming Earnings</h2>
             <div className='earnings-metrics'>
                 <span className='metric-label'>
-                    Next Earning Date:
+                    Next Earnings Date:
                 </span>
                 <span className='metric-value'>
                     {companyEarningsData?.date != null ? formatDate(companyEarningsData.date) : "N/A"}
@@ -127,7 +127,7 @@ const EarningsCard = ({ symbol, currency }) => {
                         </div>
                     ) : (
                         <>
-                            <h4>Earnings Details</h4>
+                            <h3>Earnings Details</h3>
                             <p>Hover over an earnings period on the chart to view its details.</p>
                         </>
                     )}

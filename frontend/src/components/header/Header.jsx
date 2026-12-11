@@ -214,7 +214,7 @@ const Header = ({ selectStock, symbol }) => {
             <h1>Stock Dashboard</h1>
             <div className='search-bar-container'>
                 <div className="search-input-container" ref={inputClickAway}>
-                    <input className={searchError ? "error" : ""} value={searchStock} placeholder="Search for stocks, ETFs, mutual funds..." onChange={handleInputChange}
+                    <input className={searchError ? "error" : ""} value={searchStock} placeholder="Search for stocks, ETFs, or mutual funds..." onChange={handleInputChange}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') handleSearch()
                         }}
