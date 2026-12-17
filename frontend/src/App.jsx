@@ -11,7 +11,6 @@ import { formatFundName } from './helperFunctions/formatFundName'
 import { apiBaseUrl } from './utils/apiConfig'
 import { ASSET_TYPES, isStockAssetType } from './constants/assetTypes'
 import TopHoldings from './components/topHoldings/TopHoldings'
-import Loading from './components/loading/Loading'
 import EarningsCard from './components/earningsCard/EarningsCard'
 
 function App() {
@@ -286,7 +285,38 @@ function App() {
   }
 
   const selectStock = (selectedStock) => {
-    setSymbol(selectedStock.symbol.toUpperCase())
+    const nextSymbol = selectedStock.symbol.toUpperCase()
+
+    // Reset previous investment data when the selection changes.
+    if (nextSymbol !== symbol || selectedStock.type !== assetType) {
+      setCompany(null)
+      setEtfProfile(null)
+      setMutualFundProfile(null)
+      setCompanyDailyPrice(null)
+      setPriceMetadata(null)
+      setFundHoldings(null)
+      setFundHoldingsCount(null)
+      setDistributionYield(null)
+
+      // Reset request completion tracking.
+      setFinishedOverviewSymbol("")
+      setFinishedPriceChartSymbol("")
+      setFinishedFundHoldingsSymbol("")
+      setFinishedKeyMetricsSymbol("")
+      setFinishedKeyMetricsDividend("")
+      setFinishedMutualFundExpenseRatioSymbol("")
+      setFinishedNewsSymbol("")
+
+      // Clear previous request errors.
+
+      setCompanyError("")
+      setEtfError("")
+      setMutualFundError("")
+      setPriceError("")
+      setFundHoldingsError("")
+      setFundHoldingsCountError("")
+    }
+    setSymbol(nextSymbol)
     setAssetType(selectedStock.type)
     setFundName(selectedStock.description)
     localStorage.setItem("fundData", JSON.stringify(selectedStock))
@@ -431,15 +461,17 @@ function App() {
   const companyLoader = isStock ? companyLoading : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundLoading : etfLoading
   const errorLoader = isStock ? companyError : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundError : etfError
 
-  // Completion includes failed requests so cards can show errors once loading ends.
-  // Compare symbols so completion for a different selection does not satisfy readiness.
-  const fundReady = finishedFundHoldingsSymbol === symbol &&
-    finishedOverviewSymbol === symbol &&
-    finishedPriceChartSymbol === symbol
+  const overviewLoading = Boolean(symbol) && (companyLoader || finishedOverviewSymbol !== symbol)
 
-  const dashboardReady = assetType === ASSET_TYPES.MUTUAL_FUND ? fundReady && finishedMutualFundExpenseRatioSymbol === symbol : assetType === ASSET_TYPES.ETP ? fundReady && finishedKeyMetricsDividend === symbol && finishedKeyMetricsSymbol === symbol : finishedKeyMetricsSymbol === symbol && finishedOverviewSymbol === symbol && finishedPriceChartSymbol === symbol && finishedNewsSymbol === symbol
+  const priceChartLoading = Boolean(symbol) && (priceLoading || finishedPriceChartSymbol !== symbol || overviewLoading)
 
-  const dashboardLoading = Boolean(symbol) && !dashboardReady
+  const holdingsLoading = Boolean(symbol) && (fundHoldingsLoading || finishedFundHoldingsSymbol !== symbol)
+
+  const keyMetricsLoading = Boolean(symbol) && (
+    overviewLoading || (assetType === ASSET_TYPES.MUTUAL_FUND ? finishedMutualFundExpenseRatioSymbol !== symbol
+      : finishedKeyMetricsSymbol !== symbol
+    )
+  )
 
   const assetTypeHoldings = fundHoldings
 
@@ -463,22 +495,17 @@ function App() {
       <div className='dashboard'>
         <WatchList setFundWatchList={setFundWatchList} symbol={symbol} fundWatchList={fundWatchList} selectStock={selectStock} />
         <div className='dashboard-content'>
-          {dashboardLoading && (
-            <div className='dashboard-loader'>
-              <Loading />
-            </div>
-          )}
-          <main className={`dashboard-main ${dashboardLoading ? "dashboard-main-hidden" : ""}`}>
+          <main className="dashboard-main">
             <div className='top-row'>
-              <CompanyCard isWatchlistFull={isWatchlistFull} isItemInWatchlist={isItemInWatchlist} company={company} isLoading={companyLoader} error={errorLoader} updateWatchList={updateFundWatchList} symbol={symbol} assetType={assetType} fundName={fundName} etfProfile={etfProfile} mutualFundProfile={mutualFundProfile} />
-              <KeyMetrics stockAllocationPercentage={stockAllocationPercentage} distributionYieldLoading={distributionYieldLoading} distributionYield={distributionYield} setFinishedKeyMetricsDividend={setFinishedKeyMetricsDividend} setFinishedMutualFundExpenseRatioSymbol={setFinishedMutualFundExpenseRatioSymbol} setFinishedKeyMetricsSymbol={setFinishedKeyMetricsSymbol} totalAmountOfHoldings={totalAmountOfHoldings} reportingDate={reportingDate} currency={company?.currency} symbol={symbol} assetType={assetType} etfProfile={etfProfile} />
+              <CompanyCard isWatchlistFull={isWatchlistFull} isItemInWatchlist={isItemInWatchlist} company={company} isLoading={overviewLoading} error={errorLoader} updateWatchList={updateFundWatchList} symbol={symbol} assetType={assetType} fundName={fundName} etfProfile={etfProfile} mutualFundProfile={mutualFundProfile} />
+              <KeyMetrics isLoading={keyMetricsLoading} stockAllocationPercentage={stockAllocationPercentage} distributionYieldLoading={distributionYieldLoading} distributionYield={distributionYield} setFinishedKeyMetricsDividend={setFinishedKeyMetricsDividend} setFinishedMutualFundExpenseRatioSymbol={setFinishedMutualFundExpenseRatioSymbol} setFinishedKeyMetricsSymbol={setFinishedKeyMetricsSymbol} totalAmountOfHoldings={totalAmountOfHoldings} reportingDate={reportingDate} currency={company?.currency} symbol={symbol} assetType={assetType} etfProfile={etfProfile} />
             </div>
             {/* Use the selected asset's profile so a fund cannot inherit the previous stock's currency. */}
             <div className='bottom-row'>
-              <PriceChart currency={assetType === ASSET_TYPES.ETP ? etfProfile?.currency : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundProfile?.currency : company?.currency || "USD"} metadata={priceMetadata} isLoading={priceLoading} error={priceError} setCompanyDailyPrice={setCompanyDailyPrice} companyDailyPrice={companyDailyPrice} symbol={symbol} assetType={assetType} />
-              {assetType === ASSET_TYPES.MUTUAL_FUND || assetType === ASSET_TYPES.ETP ? <TopHoldings error={fundHoldingsError} symbol={symbol} selectStock={selectStock} fundName={fundName} assetAllocation={assetAllocation} holdings={assetTypeHoldings} assetType={assetType} totalAmountOfHoldings={totalAmountOfHoldings} /> : <NewsCard symbol={symbol} setFinishedNewsSymbol={setFinishedNewsSymbol} />}
+              <PriceChart currency={(assetType === ASSET_TYPES.ETP ? etfProfile?.currency : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundProfile?.currency : company?.currency) || ""} metadata={priceMetadata} isLoading={priceChartLoading} error={priceError} setCompanyDailyPrice={setCompanyDailyPrice} companyDailyPrice={companyDailyPrice} symbol={symbol} assetType={assetType} />
+              {assetType === ASSET_TYPES.MUTUAL_FUND || assetType === ASSET_TYPES.ETP ? <TopHoldings isLoading={holdingsLoading} error={fundHoldingsError} symbol={symbol} selectStock={selectStock} fundName={fundName} assetAllocation={assetAllocation} holdings={assetTypeHoldings} assetType={assetType} totalAmountOfHoldings={totalAmountOfHoldings} /> : <NewsCard symbol={symbol} setFinishedNewsSymbol={setFinishedNewsSymbol} />}
             </div>
-            {symbol && isStock && <EarningsCard symbol={symbol} currency={assetType === ASSET_TYPES.ETP ? etfProfile?.currency : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundProfile?.currency : company?.currency || "USD"} />}
+            {symbol && isStock && <EarningsCard symbol={symbol} currency={(assetType === ASSET_TYPES.ETP ? etfProfile?.currency : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundProfile?.currency : company?.currency) || ""} />}
             <AISummaryCard />
           </main>
         </div>

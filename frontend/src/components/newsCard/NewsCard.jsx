@@ -14,10 +14,12 @@ const NewsCard = ({ symbol, setFinishedNewsSymbol }) => {
         if (!symbol) return
         // Cancel stale requests when the selected symbol changes or this card unmounts.
         const controller = new AbortController()
+
         const getCompanyNews = async () => {
             try {
                 setFinishedNewsSymbol("")
                 setIsLoading(true)
+                setCompanyNews([])
                 setError("")
                 const response = await fetch(`${apiBaseUrl}/company-news/${encodeURIComponent(symbol)}`, {
                     signal: controller.signal

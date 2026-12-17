@@ -7,12 +7,14 @@ import { apiBaseUrl } from '../../utils/apiConfig'
 import { ASSET_TYPES, isStockAssetType } from '../../constants/assetTypes'
 import { StarRating } from '../../helperFunctions/StarRating'
 
-const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, reportingDate, stockAllocationPercentage, distributionYield, currency, totalAmountOfHoldings, setFinishedMutualFundExpenseRatioSymbol, setFinishedKeyMetricsSymbol, setFinishedKeyMetricsDividend }) => {
+const KeyMetrics = ({ symbol, isLoading, assetType, etfProfile, distributionYieldLoading, reportingDate, stockAllocationPercentage, distributionYield, currency, totalAmountOfHoldings, setFinishedMutualFundExpenseRatioSymbol, setFinishedKeyMetricsSymbol, setFinishedKeyMetricsDividend }) => {
 
     const [companyKeyMetrics, setCompanyKeyMetrics] = useState(null)
     const [companyMetricsLoading, setCompanyMetricsLoading] = useState(false)
     const [companyMetricsError, setCompanyMetricsError] = useState("")
     const [fundDividendYield, setFundDividendYield] = useState(null)
+    const [fundDividendYieldLoading, setFundDividendYieldLoading] = useState(false)
+    const [fundDividendYieldError, setFundDividendYieldError] = useState("")
     const [mutualFundExpenseRatio, setMutualFundExpenseRatio] = useState(null)
     const [mutualFundExpenseRatioLoading, setMutualFundExpenseRatioLoading] = useState(false)
     const [mutualFundExpenseRatioError, setMutualFundExpenseRatioError] = useState("")
@@ -103,7 +105,10 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
 
         const getFundsDividendYield = async () => {
             try {
+                setFundDividendYield(null)
+                setFundDividendYieldLoading(true)
                 setFinishedKeyMetricsDividend("")
+                setFundDividendYieldError("")
                 const response = await fetch(`${apiBaseUrl}/dividends/${encodeURIComponent(symbol)}`,
                     { signal: controller.signal }
                 )
@@ -116,11 +121,13 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
             } catch (err) {
                 if (err.name !== "AbortError") {
                     console.error(err)
+                    setFundDividendYieldError("Unable to load fund dividend yield data")
                     setFundDividendYield(null)
                 }
             } finally {
                 if (!controller.signal.aborted) {
                     setFinishedKeyMetricsDividend(symbol)
+                    setFundDividendYieldLoading(false)
                 }
             }
         }
@@ -156,8 +163,8 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
         { label: "Forward Price-to-Earnings Ratio: ", value: formatMetrics(forwardPE) },
         { label: "Price-to-Sales Ratio", value: psTTM != null ? psTTM?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A", as_of: ps_as_of },
         { label: "Price-to-Book Ratio", value: pb != null ? pb?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A", as_of: pb_as_of },
-        { label: "Earnings Per Share (TTM): ", value: formatLargePriceValue(epsTTM, currency) },
-        { label: "Beta: ", value: formatMetrics(beta) },
+        { label: "Earnings Per Share (TTM): ", twoLineLabel: true, value: formatLargePriceValue(epsTTM, currency) },
+        { label: "Beta: ", twoLineLabel: true, value: formatMetrics(beta) },
         {
             label: "52 Week High: ", value: formatLargePriceValue(week52High, currency)
         },
@@ -175,14 +182,14 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
         { label: "Expense Ratio: ", value: fees?.net_expense_ratio_pct != null ? fees?.net_expense_ratio_pct?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A", suffix: getSymbol("%", fees?.net_expense_ratio_pct) },
         { label: "Holdings: ", value: totalAmountOfHoldings != null ? totalAmountOfHoldings.toLocaleString("en-US") : "N/A", as_of: reportingDate },
         { label: "Portfolio Turnover: ", value: `${formatMetrics(fees?.portfolio_turnover_pct)}`, suffix: getSymbol("%", fees?.portfolio_turnover_pct) },
-        { label: "Morningstar Overall Rating", value: <StarRating rating={morningstar_overall_rating} /> },
-        { label: "Morningstar Risk Rating", value: <StarRating rating={morningstar_risk_rating} /> }
+        { label: "Morningstar Overall Rating", twoLineLabel: true, value: <StarRating rating={morningstar_overall_rating} /> },
+        { label: "Morningstar Risk Rating", twoLineLabel: true, value: <StarRating rating={morningstar_risk_rating} /> }
     ]
 
     // ETF Data
 
     const keyMetricsEtf = [
-        { label: "Dividend Yield: ", value: fundDividendYield === null || Number.isNaN(fundDividendYield) ? "N/A" : `${(fundDividendYield.toFixed(2))}`, suffix: getSymbol("%", fundDividendYield) },
+        { label: "Dividend Yield: ", value: fundDividendYieldLoading ? "Loading..." : fundDividendYieldError ? "Unavailable" : fundDividendYield === null || Number.isNaN(fundDividendYield) ? "N/A" : `${(fundDividendYield.toFixed(2))}`, suffix: !fundDividendYieldLoading ? getSymbol("%", fundDividendYield) : "" },
         { label: "Distribution Yield (TTM): ", value: distributionYieldLoading ? "Loading..." : distributionYield === null || Number.isNaN(distributionYield) ? "N/A" : distributionYield?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), suffix: !distributionYieldLoading && distributionYield != null && Number.isFinite(distributionYield) ? "%" : '' },
         { label: "Beta: ", value: formatMetrics(beta) },
         { label: "Trailing P/E Ratio: ", value: Number.isFinite(trailing_pe) ? trailing_pe?.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A" },
@@ -198,7 +205,7 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
     const metricLoader = assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundExpenseRatioLoading : companyMetricsLoading
     const metricError = assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundExpenseRatioError : companyMetricsError
 
-    if (metricLoader) {
+    if (metricLoader || isLoading) {
         return (
             <div className="card metrics-card">
                 <h2>Key Metrics</h2>
@@ -222,10 +229,10 @@ const KeyMetrics = ({ symbol, assetType, etfProfile, distributionYieldLoading, r
             {!symbol && isStock && <p>{"Select an investment to view its key financial performance."}</p>}
             {symbol && (
                 <div className='metrics-grid'>
-                    {metricsToDisplay?.map(({ label, value, prefix = "", suffix = "", as_of }) => {
+                    {metricsToDisplay?.map(({ label, value, prefix = "", suffix = "", as_of, twoLineLabel }) => {
                         return (
                             <div className='metric-item' key={label}>
-                                <span className='metric-label'>
+                                <span className='metric-label' style={{ minHeight: twoLineLabel && "2lh" }}>
                                     {label}
                                 </span>
                                 <span className='metric-value'>

@@ -1,14 +1,14 @@
-export const formatLargePriceValue = (value, currency = "USD") => {
+export const formatLargePriceValue = (value, currency = "") => {
     if (!Number.isFinite(value)) return "N/A"
 
     const currencyCode = currency?.trim().toUpperCase()
 
-    if (!currencyCode || !/^[A-Z]{3}$/.test(currencyCode)) {
+    if (currencyCode && !/^[A-Z]{3}$/.test(currencyCode)) {
         return "N/A"
     }
 
     // Use distinct symbols such as NT$ for TWD; this does not convert the amount.
-    const currencySymbol = new Intl.NumberFormat("en-US", {
+    const currencySymbol = !currencyCode ? "" : new Intl.NumberFormat("en-US", {
         style: 'currency',
         currency: currencyCode,
         currencyDisplay: "symbol"

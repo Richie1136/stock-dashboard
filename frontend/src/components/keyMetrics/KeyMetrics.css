@@ -1,7 +1,7 @@
 .metrics-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    column-gap: 48px;
+    column-gap: 40px;
     row-gap: 28px;
 }
 
