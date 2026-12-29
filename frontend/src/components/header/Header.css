@@ -72,9 +72,13 @@
     background-color: #374151;
 }
 
+.suggestion-item.active {
+    background-color: #374151;
+}
+
 .search-input-container {
     position: relative;
-    width: 340px;
+    width: 355px;
 }
 
 .search-input-container input {

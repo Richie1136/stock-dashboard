@@ -7,6 +7,8 @@ const Header = ({ selectStock, symbol }) => {
 
     const [searchStock, setSearchStock] = useState("")
     const [suggestions, setSuggestions] = useState([])
+    // -1 means that nothing is highlighted
+    const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1)
     const [searchError, setSearchError] = useState("")
     const [showSuggestions, setShowSuggestions] = useState(false)
     const [suggestionsLoading, setSuggestionsLoading] = useState(false)
@@ -19,6 +21,28 @@ const Header = ({ selectStock, symbol }) => {
     const stockAliases = {
         google: "alphabet",
         facebook: "meta"
+    }
+
+    const handleKeyDown = (e) => {
+        if (e.key === "ArrowDown" && showSuggestions && suggestions.length > 0) {
+            e.preventDefault()
+            setActiveSuggestionIndex((prev) => Math.min(prev + 1, suggestions.length - 1))
+        }
+        if (e.key === "ArrowUp" && showSuggestions && suggestions.length > 0) {
+            e.preventDefault()
+            setActiveSuggestionIndex((prev) => Math.max(prev - 1, 0))
+        }
+        if (e.key === "Enter") {
+            if (suggestions.length > 0 && activeSuggestionIndex >= 0 && showSuggestions && activeSuggestionIndex < suggestions.length) {
+                handleSuggestionClick(suggestions[activeSuggestionIndex])
+            } else {
+                handleSearch()
+            }
+        }
+        if (e.key === "Escape") {
+            setShowSuggestions(false)
+            setActiveSuggestionIndex(-1)
+        }
     }
 
     const searchSuggestions = (suggestions, resolvedQuery, normalizedQuery) => {
@@ -96,8 +120,10 @@ const Header = ({ selectStock, symbol }) => {
             try {
                 const stockSuggestions = await getStockSuggestions(resolvedQuery, signal)
                 if (!ignore && !signal.aborted) {
+                    if (inputClickAway.current?.contains(document.activeElement)) {
+                        setShowSuggestions(true)
+                    }
                     setSuggestions(stockSuggestions)
-                    setShowSuggestions(true)
                 }
             } catch (error) {
                 // Cancelled searches should not clear suggestions or display an error.
@@ -197,6 +223,7 @@ const Header = ({ selectStock, symbol }) => {
     const handleInputChange = (e) => {
         setSearchStock(e.target.value)
         setSearchError("")
+        setActiveSuggestionIndex(-1)
     }
 
     // Clear stale search results and errors when a stock is selected elsewhere.
@@ -209,25 +236,30 @@ const Header = ({ selectStock, symbol }) => {
         setShowSuggestions(false)
     }, [symbol])
 
+    const handleSearchBlur = (e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+            setShowSuggestions(false)
+            setActiveSuggestionIndex(-1)
+        }
+    }
+
     return (
         <div className="header">
             <h1>Stock Dashboard</h1>
             <div className='search-bar-container'>
-                <div className="search-input-container" ref={inputClickAway}>
-                    <input className={searchError ? "error" : ""} value={searchStock} placeholder="Search for stocks, ETFs, or mutual funds..." onChange={handleInputChange}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleSearch()
-                        }}
+                <div className="search-input-container" ref={inputClickAway} onBlur={handleSearchBlur}>
+                    <input aria-activedescendant={activeSuggestionIndex < suggestions.length && activeSuggestionIndex >= 0 && showSuggestions ? `search-suggestions-${activeSuggestionIndex}` : undefined} aria-controls="search-suggestions" aria-expanded={showSuggestions} role="combobox" aria-label="Search for stocks, ETFs, or mutual funds..." className={searchError ? "error" : ""} value={searchStock} placeholder="Search for stocks, ETFs, or mutual funds..." onChange={handleInputChange}
+                        onKeyDown={handleKeyDown} aria-autocomplete="list"
                     />
                     {searchError && <p className="search-error">
                         {searchError}
                     </p>}
-                    <button className="clear-button" onClick={handleClear}>x</button>
-                    <div className="suggestions">
+                    <button aria-label="Clear search." className="clear-button" onClick={handleClear}>x</button>
+                    <div hidden={!showSuggestions} aria-label="Search Suggestions" id="search-suggestions" role="listbox" className="suggestions">
                         {showSuggestions && suggestions?.map((stock, index) => {
                             const { description, symbol } = stock
                             return (
-                                <div className="suggestion-item" key={`${symbol}-${index}`}
+                                <div id={`search-suggestions-${index}`} aria-selected={index === activeSuggestionIndex} role="option" onMouseDown={(e) => e.preventDefault()} className={`${index === activeSuggestionIndex ? "suggestion-item active" : "suggestion-item"}`} key={`${symbol}-${index}`}
                                     onClick={() => handleSuggestionClick(stock)}
                                 >
                                     <span className="suggestion-name">
