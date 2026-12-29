@@ -1,5 +1,5 @@
 import './App.css'
-import AISummaryCard from './components/aiSummaryCard/AISummaryCard'
+// import AISummaryCard from './components/aiSummaryCard/AISummaryCard'
 import PriceChart from './components/priceChart/PriceChart'
 import CompanyCard from './components/companyCard/CompanyCard'
 import Header from './components/header/Header'
