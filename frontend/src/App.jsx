@@ -506,7 +506,7 @@ function App() {
               {assetType === ASSET_TYPES.MUTUAL_FUND || assetType === ASSET_TYPES.ETP ? <TopHoldings isLoading={holdingsLoading} error={fundHoldingsError} symbol={symbol} selectStock={selectStock} fundName={fundName} assetAllocation={assetAllocation} holdings={assetTypeHoldings} assetType={assetType} totalAmountOfHoldings={totalAmountOfHoldings} /> : <NewsCard symbol={symbol} setFinishedNewsSymbol={setFinishedNewsSymbol} />}
             </div>
             {symbol && isStock && <EarningsCard symbol={symbol} currency={(assetType === ASSET_TYPES.ETP ? etfProfile?.currency : assetType === ASSET_TYPES.MUTUAL_FUND ? mutualFundProfile?.currency : company?.currency) || ""} />}
-            <AISummaryCard />
+            {/* <AISummaryCard /> */}
           </main>
         </div>
       </div>
